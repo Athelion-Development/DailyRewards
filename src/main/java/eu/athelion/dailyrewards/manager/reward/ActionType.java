@@ -7,7 +7,6 @@ public enum ActionType {
     TITLE,
     SUBTITLE,
     ACTIONBAR,
-    BOSSBAR,
     FIREWORK,
     SOUND
 }

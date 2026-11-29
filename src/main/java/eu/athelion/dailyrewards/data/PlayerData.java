@@ -23,8 +23,6 @@ public class PlayerData extends YamlConfiguration {
 		if (file.exists()) this.reload();
 	}
 
-	public static boolean exists(UUID id) { return new File(DailyRewardsPlugin.get().getDataFolder(), "userdata" + File.separator + id.toString() + ".yml").exists();}
-
 	public static PlayerData getConfig(UUID uniqueId) {
 		synchronized (configurations) {
 			if (configurations.containsKey(uniqueId)) return configurations.get(uniqueId);
@@ -56,7 +54,7 @@ public class PlayerData extends YamlConfiguration {
 			try {
 				this.load(file);
 			} catch (IOException | InvalidConfigurationException e) {
-				throw new RuntimeException(e);
+				throw new RuntimeException("Cannot load player data from " + file, e);
 			}
         }
 	}
@@ -67,7 +65,7 @@ public class PlayerData extends YamlConfiguration {
 			try {
 				this.save(file);
 			} catch (IOException e) {
-				throw new RuntimeException(e);
+				throw new RuntimeException("Cannot save player data to " + file, e);
 			}
 		}
 	}

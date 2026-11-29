@@ -39,8 +39,9 @@ public class ClaimCommand implements SubCommand {
 
     @Override
     public List<String> getTabCompletion(CommandSender sender, int index, String[] args) {
-        if (args.length == 1)       return DailyRewardsPlugin.getRewardManager().getRewards().stream().map(Reward::getName).collect(Collectors.toList());
-        else if (args.length == 2)  return PermissionUtil.hasPermission(sender, PermissionUtil.Permission.CLAIM_FOR_OTHERS)
+        // index counts from the first argument after "claim"; args still contains it.
+        if (index == 0)             return DailyRewardsPlugin.getRewardManager().getRewards().stream().map(Reward::getName).collect(Collectors.toList());
+        else if (index == 1)        return PermissionUtil.hasPermission(sender, PermissionUtil.Permission.CLAIM_FOR_OTHERS)
                 ? DailyRewardsPlugin.get().getServer().getOnlinePlayers().stream().map(Player::getName).collect(Collectors.toList())
                 : Collections.emptyList();
         else                        return Collections.emptyList();

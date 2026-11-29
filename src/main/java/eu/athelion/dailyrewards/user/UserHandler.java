@@ -96,6 +96,13 @@ public final class UserHandler implements Listener {
         final Player player = event.getPlayer();
 
         DataManager.loadPlayerDataAsync(player, data -> {
+            // The player may have left while the data was loading. onQuit has already
+            // run by then, so adding the user now would keep it around forever and
+            // let the tasks claim rewards for an offline player.
+            if (!player.isOnline()) {
+                return;
+            }
+
             User user = UserHandler.addUser(
                     new User(
                             player,
@@ -105,8 +112,11 @@ public final class UserHandler implements Listener {
 
             final Set<RewardType> availableRewards = user.getAvailableRewards();
 
+            // The callback already runs synchronously. Firing the event through
+            // runSync delayed it to the next tick, so the cancellation below was
+            // checked before any listener could set it.
             ReminderReceiveEvent reminderReceiveEvent = new ReminderReceiveEvent(player, availableRewards);
-            DailyRewardsPlugin.get().runSync(() -> Bukkit.getPluginManager().callEvent(reminderReceiveEvent));
+            Bukkit.getPluginManager().callEvent(reminderReceiveEvent);
 
             if (reminderReceiveEvent.isCancelled()) {
                 return;

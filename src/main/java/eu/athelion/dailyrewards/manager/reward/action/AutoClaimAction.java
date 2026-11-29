@@ -13,7 +13,6 @@ import eu.athelion.dailyrewards.util.VersionUtil;
 import net.md_5.bungee.api.chat.BaseComponent;
 import net.md_5.bungee.api.chat.HoverEvent;
 import net.md_5.bungee.api.chat.TextComponent;
-import net.md_5.bungee.api.chat.hover.content.Text;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -58,15 +57,23 @@ public class AutoClaimAction implements RewardAction<Set<RewardType>> {
             if (!VersionUtil.isLegacyVersion()) {
                 String format = Lang.AUTO_CLAIM_FAILED_HOVER_TEXT_LIST_FORMAT.asColoredString(player);
                 for (Map.Entry<RewardType, ActionResponse> notClaimedReward : notClaimedRewards.entrySet()) {
+                    // ClaimAction can also answer with a generic ActionResponse.Type
+                    // (e.g. UNAVAILABLE_PLAYER), which used to throw a ClassCastException.
+                    final ActionResponse response = notClaimedReward.getValue();
+                    final String reason = response instanceof ClaimActionResponse
+                            ? ((ClaimActionResponse) response).getMessage()
+                            : "";
                     notClaimRewardsBuffer
                             .append(" \n")
                             .append(format
                                     .replace("%reward%", notClaimedReward.getKey().getName())
-                                    .replace("%reason%", ((ClaimActionResponse) notClaimedReward.getValue()).getMessage())
+                                    .replace("%reason%", reason)
                             );
                 }
                 for (BaseComponent bc : msg) {
-                    bc.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, new Text(
+                    // Deprecated BaseComponent[] constructor on purpose, hover.content.Text
+                    // only exists from 1.16.
+                    bc.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, TextComponent.fromLegacyText(
                             Lang.AUTO_CLAIM_FAILED_HOVER_TEXT.asColoredString(player)
                                     .replace("%format%",
                                             notClaimRewardsBuffer.toString())))

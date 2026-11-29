@@ -44,20 +44,20 @@ public class ResetAction implements RewardAction<String> {
 
         } else {
             final RewardType type = RewardType.findByName(typeString);
-            try {
-                changes = new HashMap<String, Object>() {{
-                    put(type.toString(), 0L);
-                }};
-
-            } catch (IllegalArgumentException ex) {
+            if (type == null) {
                 executor.sendMessage(Lang.INCOMPLETE_REWARD_RESET.asColoredString());
                 return ResetActionResponse.INCOMPLETE_REWARD_RESET;
             }
+
+            changes = new HashMap<String, Object>() {{
+                put(type.toString(), 0L);
+            }};
         }
 
         boolean updated = DataManager.updateValues(
                 offlinePlayer.getUniqueId(),
-                UserHandler.getUser(offlinePlayer.getPlayer()),
+                // Looked up by UUID, getPlayer() is null for offline players.
+                UserHandler.getUser(offlinePlayer.getUniqueId()),
                 changes
         );
 

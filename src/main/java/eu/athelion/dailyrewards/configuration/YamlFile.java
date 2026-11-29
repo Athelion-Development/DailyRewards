@@ -2,7 +2,6 @@ package eu.athelion.dailyrewards.configuration;
 
 import com.tchristofferson.configupdater.ConfigUpdater;
 import eu.athelion.dailyrewards.DailyRewardsPlugin;
-import org.apache.commons.lang.Validate;
 import org.bukkit.Bukkit;
 import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -35,8 +34,6 @@ public class YamlFile {
 				break;
 		}
 
-		Validate.notNull(file, "File cannot be null");
-
 		configuration = new YamlConfiguration();
 
 		try {
@@ -54,15 +51,14 @@ public class YamlFile {
 			return;
 		}
 
-		try {
-			configuration.save(file);
-		} catch (IOException e) {
-			throw new RuntimeException(e);
-		}
 		configuration.options().copyDefaults(true);
 
 		if (update) {
 			try {
+				// Only rewritten when the updater runs anyway; saving a file that is
+				// never updated (e.g. a custom language) would drop its comments on
+				// servers older than 1.18.
+				configuration.save(file);
 				ConfigUpdater.update(DailyRewardsPlugin.get(), filePath, file, Collections.emptyList());
 				reload();
 			} catch (IOException e) {

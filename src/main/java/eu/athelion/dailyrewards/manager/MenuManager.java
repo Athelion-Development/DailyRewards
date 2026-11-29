@@ -26,14 +26,15 @@ import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.scheduler.BukkitTask;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 
 public class MenuManager implements Listener {
     private ItemStack backgroundItem;
 
-    private final InventoryHolder MAIN_MENU_HOLDER = new RewardsInventoryHolder();
     private final InventoryHolder SETTINGS_MENU_HOLDER = new RewardSettingsInventoryHolder();
 
     public MenuManager() {
@@ -44,9 +45,21 @@ public class MenuManager implements Listener {
     public void openRewardsMenu(final Player player, boolean playSound) {
         if (playSound) PlayerUtil.playSound(player, Config.MENU_OPENING_SOUND.asString());
         Runnable runnable = () -> {
+            // Data is loaded asynchronously on join, so the menu can be requested
+            // before the user exists.
+            final User user = UserHandler.getUser(player.getUniqueId());
+            if (user == null) {
+                if (player.isOnline()) player.sendMessage(Lang.LOADING.asColoredString(player));
+                return;
+            }
+
             final int timer = 20;
+            // Every menu gets its own holder, so the refresh task can tell this menu
+            // apart from a newer one. Comparing titles could not, so every reopen
+            // (e.g. each click on a reward) left the old tasks running.
+            final RewardsInventoryHolder holder = new RewardsInventoryHolder();
             final Inventory inventory = Bukkit.createInventory(
-                    MAIN_MENU_HOLDER,
+                    holder,
                     Config.MENU_SIZE.asInt(),
                     TextUtil.applyPlaceholdersToString(player, Lang.MENU_TITLE.asColoredString(player)));
 
@@ -55,16 +68,15 @@ public class MenuManager implements Listener {
                     inventory.setItem(i, backgroundItem);
             }
 
-            final User user = UserHandler.getUser(player.getUniqueId());
-
             if (Config.SETTINGS_ENABLED_IN_MENU.asBoolean() && Config.SETTINGS_POSITION.asInt() < Config.MENU_SIZE.asInt())
                 inventory.setItem(Config.SETTINGS_POSITION.asInt(), ItemBuilder.from(Config.SETTINGS_ITEM.asAnItem()).setName(Lang.SETTINGS_DISPLAY_NAME.asColoredString(player)).build());
 
+            final List<Runnable> slotUpdates = new ArrayList<>();
             for (Reward reward : DailyRewardsPlugin.getRewardManager().getRewards()) {
                 Cooldown cooldown = user.getCooldown(reward.getType());
                 for (int slot : reward.getPosition()) {
 
-                    Runnable updateItem = () -> {
+                    slotUpdates.add(() -> {
                         boolean premiumVariant = PermissionUtil.hasPremium(player, reward.getType());
                         boolean claimable = cooldown.isClaimable();
                         inventory.setItem(slot,
@@ -88,33 +100,41 @@ public class MenuManager implements Listener {
                                         )
                                         .build()
                         );
-                    };
-
-                    if (DailyRewardsPlugin.getFoliaLib().isFolia()) {
-                        DailyRewardsPlugin.getFoliaLib().getScheduler().runAtEntityTimer(player, updateTask -> {
-                            if (!player.getOpenInventory().getTitle().equalsIgnoreCase(Lang.MENU_TITLE.asColoredString(player))) {
-                                updateTask.cancel();
-                                return;
-                            }
-                            updateItem.run();
-                        }, 0, timer);
-                    } else {
-                        final AtomicReference<BukkitTask> task = new AtomicReference<>();
-                        task.set(Bukkit.getScheduler().runTaskTimer(DailyRewardsPlugin.get(), () -> {
-                            if (!player.getOpenInventory().getTitle().equalsIgnoreCase(Lang.MENU_TITLE.asColoredString(player))) {
-                                task.get().cancel();
-                                return;
-                            }
-                            updateItem.run();
-                        }, 0, timer));
-                    }
+                    });
                 }
             }
+
+            // Fill the slots before opening, then refresh them with a single task
+            // for the whole menu that stops once the player is no longer viewing it.
+            slotUpdates.forEach(Runnable::run);
+            if (DailyRewardsPlugin.getFoliaLib().isFolia()) {
+                DailyRewardsPlugin.getFoliaLib().getScheduler().runAtEntityTimer(player, updateTask -> {
+                    if (!isViewing(player, holder)) {
+                        updateTask.cancel();
+                        return;
+                    }
+                    slotUpdates.forEach(Runnable::run);
+                }, timer, timer);
+            } else {
+                final AtomicReference<BukkitTask> task = new AtomicReference<>();
+                task.set(Bukkit.getScheduler().runTaskTimer(DailyRewardsPlugin.get(), () -> {
+                    if (!isViewing(player, holder)) {
+                        task.get().cancel();
+                        return;
+                    }
+                    slotUpdates.forEach(Runnable::run);
+                }, timer, timer));
+            }
+
             player.openInventory(inventory);
         };
-        if (DailyRewardsPlugin.getFoliaLib().isFolia()) {
-            DailyRewardsPlugin.getFoliaLib().getScheduler().runLater(runnable, 0);
-        } else Bukkit.getScheduler().scheduleSyncDelayedTask(DailyRewardsPlugin.get(), runnable);
+        // Opening an inventory has to happen on the thread owning the player; on
+        // Folia the global region scheduler used here before is the wrong one.
+        DailyRewardsPlugin.get().runAtEntity(player, runnable);
+    }
+
+    private static boolean isViewing(Player player, InventoryHolder holder) {
+        return player.isOnline() && player.getOpenInventory().getTopInventory().getHolder() == holder;
     }
 
 
@@ -122,6 +142,12 @@ public class MenuManager implements Listener {
         if (!PermissionUtil.hasPermission(player, PermissionUtil.Permission.SETTINGS_MENU)) {
             player.sendMessage(Lang.INSUFFICIENT_PERMISSION.asColoredString(player)
                     .replace("%permission%", PermissionUtil.Permission.SETTINGS_MENU.get()));
+            return;
+        }
+
+        final User user = UserHandler.getUser(player.getUniqueId());
+        if (user == null) {
+            player.sendMessage(Lang.LOADING.asColoredString(player));
             return;
         }
 
@@ -134,8 +160,6 @@ public class MenuManager implements Listener {
             for (int i = 0; i < Config.SETTINGS_MENU_SIZE.asInt(); i++)
                 settings.setItem(i, backgroundItem);
         }
-
-        final User user = UserHandler.getUser(player.getUniqueId());
 
         settings.setItem(Config.SETTINGS_BACK_POSITION.asInt(), ItemBuilder.from(Config.SETTINGS_BACK_ITEM.asAnItem())
                 .setItemFlags(ItemFlag.values())
@@ -207,7 +231,7 @@ public class MenuManager implements Listener {
             new ClaimAction(player).preCheck(player, RewardType.WEEKLY);
         } else if (Config.MONTHLY_POSITIONS.asIntegerList().contains(slot)) {
             new ClaimAction(player).preCheck(player, RewardType.MONTHLY);
-        } else if (slot == Config.SETTINGS_POSITION.asInt()) {
+        } else if (slot == Config.SETTINGS_POSITION.asInt() && Config.SETTINGS_ENABLED_IN_MENU.asBoolean()) {
             DailyRewardsPlugin.getMenuManager().openSettings(player);
         }
     }
@@ -248,14 +272,15 @@ public class MenuManager implements Listener {
             DailyRewardsPlugin.getMenuManager().openSettings(user.getPlayer());
         } else if (slot == Config.AUTO_CLAIM_REWARDS_POSITION.asInt()) {
             if (!PermissionUtil.hasPermission(player, PermissionUtil.Permission.AUTO_CLAIM_SETTING)) {
-                player.sendMessage(Lang.INSUFFICIENT_PERMISSION.asColoredString(player));
+                player.sendMessage(Lang.INSUFFICIENT_PERMISSION.asColoredString(player)
+                        .replace("%permission%", PermissionUtil.Permission.AUTO_CLAIM_SETTING.get()));
                 return;
             }
 
             user.toggleSetting(Setting.AUTO_CLAIM, !user.hasSettingEnabled(Setting.AUTO_CLAIM));
 
             DailyRewardsPlugin.getMenuManager().openSettings(user.getPlayer());
-        } else if (slot == Config.SETTINGS_POSITION.asInt()) {
+        } else if (slot == Config.SETTINGS_BACK_POSITION.asInt()) {
             DailyRewardsPlugin.getMenuManager().openRewardsMenu(user.getPlayer(), false);
         }
     }

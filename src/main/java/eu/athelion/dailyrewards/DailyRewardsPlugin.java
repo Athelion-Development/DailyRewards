@@ -20,6 +20,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.command.ConsoleCommandSender;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.Player;
 import org.bukkit.event.Listener;
 import org.bukkit.plugin.PluginManager;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -114,6 +115,15 @@ public final class DailyRewardsPlugin extends JavaPlugin {
         setMenuManager(new MenuManager());
         setUserHandler(new UserHandler());
 
+        // Players already online (e.g. after /reload) never fire a join event.
+        // This used to happen in onLoad, which runs before the plugin instance and
+        // the backend are set up and broke data loading until the next restart.
+        for (Player player : getServer().getOnlinePlayers()) {
+            DataManager.loadPlayerDataAsync(player, data -> {
+                if (player.isOnline()) UserHandler.addUser(new User(player, data));
+            });
+        }
+
         registerCommands();
 
         ConsoleCommandSender console = getConsole();
@@ -129,14 +139,25 @@ public final class DailyRewardsPlugin extends JavaPlugin {
     }
 
     @Override
-    public void onLoad() {
-        getServer().getOnlinePlayers().forEach(player -> UserHandler.addUser(new User(player, DataManager.getPlayerData(player))));
-    }
-
-    @Override
     public void onDisable() {
+        // Let queued saves (e.g. a cooldown set right before the shutdown) finish,
+        // otherwise the reward could be claimed again after the restart.
+        if (executorService != null) {
+            executorService.shutdown();
+            try {
+                if (!executorService.awaitTermination(10, TimeUnit.SECONDS)) {
+                    getLogger().warning("Pending data saves did not finish within 10 seconds.");
+                    executorService.shutdownNow();
+                }
+            } catch (InterruptedException e) {
+                executorService.shutdownNow();
+                Thread.currentThread().interrupt();
+            }
+        }
+
+        // Only after the saves above, they still need the connection pool.
+        MySQLManager.close();
         PlayerData.removeConfigs();
-        executorService.shutdown();
     }
 
     private void copyResource(String resourcePath) {
@@ -205,22 +226,15 @@ public final class DailyRewardsPlugin extends JavaPlugin {
     }
 
     public void runAsync(Runnable runnable) {
-        executorService.submit(runnable);
-    }
-
-    public <T> CompletableFuture<T> completableFuture(Callable<T> callable) {
-        CompletableFuture<T> future = new CompletableFuture<>();
-        runAsync(() -> {
+        // submit() parks any exception in a Future nobody reads, so failed loads
+        // and saves used to disappear without a trace.
+        executorService.execute(() -> {
             try {
-                future.complete(callable.call());
-            } catch (Exception e) {
-                if (e instanceof RuntimeException) {
-                    throw (RuntimeException) e;
-                }
-                throw new CompletionException(e);
+                runnable.run();
+            } catch (Throwable throwable) {
+                getLogger().log(Level.SEVERE, "An asynchronous task failed", throwable);
             }
         });
-        return future;
     }
 
     public BukkitScheduler getScheduler() {

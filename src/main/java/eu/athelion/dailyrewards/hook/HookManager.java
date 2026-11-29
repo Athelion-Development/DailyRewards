@@ -59,7 +59,6 @@ public class HookManager {
         ORAXEN,
         ITEMS_ADDER,
         AUTH_ME,
-        NEX_AUTH,
         BSTATS;
     }
 }

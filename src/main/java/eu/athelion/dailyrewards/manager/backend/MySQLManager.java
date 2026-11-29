@@ -231,6 +231,17 @@ public class MySQLManager {
 		}
 	}
 
+	/**
+	 * Closes the pool, otherwise every plugin reload leaves its connections open.
+	 */
+	public static void close() {
+		if (dataSource != null && !dataSource.isClosed()) {
+			dataSource.close();
+		}
+		dataSource = null;
+		DataManager.setUsingMysql(false);
+	}
+
 	private static Connection getConnection() throws SQLException {
 		if (dataSource == null) {
 			throw new SQLException("Unable to get a connection from the pool because the dataSource is null");

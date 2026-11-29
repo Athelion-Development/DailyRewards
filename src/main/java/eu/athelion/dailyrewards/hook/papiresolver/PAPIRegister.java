@@ -37,8 +37,26 @@ public class PAPIRegister extends PlaceholderExpansion {
         return DailyRewardsPlugin.get().getDescription().getVersion();
     }
 
+    /**
+     * Internal expansions are unregistered by /papi reload unless they persist.
+     */
+    @Override
+    public boolean persist() {
+        return true;
+    }
+
+    @Override
+    public boolean canRegister() {
+        return true;
+    }
+
     @Override
     public String onPlaceholderRequest(Player player, @NotNull String identifier) {
+        // Requested without a player (console, holograms, offline players).
+        if (player == null) {
+            return "";
+        }
+
         String resolvedStr = null;
 
         for (PlaceholderResolver resolver : resolvers) {

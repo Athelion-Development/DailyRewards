@@ -65,6 +65,11 @@ public class ToggleCommand implements SubCommand {
                 return;
             }
             User user = UserHandler.getUser(player);
+            if (user == null) {
+                // Data is still loading right after joining.
+                player.sendMessage(Lang.LOADING.asColoredString(player));
+                return;
+            }
             if (user.toggleSetting(setting, !user.hasSettingEnabled(setting))) {
                 player.sendMessage(Lang.SETTING_ENABLED.asColoredString().replace("%setting%", setting.getName().asColoredString()));
             } else {

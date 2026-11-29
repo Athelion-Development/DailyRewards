@@ -50,6 +50,13 @@ public class ClaimAction implements RewardAction<RewardType> {
     @Override
     public ActionResponse execute(OfflinePlayer offlinePlayer, RewardType type) {
         final User user = UserHandler.getUser(offlinePlayer.getUniqueId());
+        if (user == null) {
+            // Data is still loading (or failed to load) right after joining.
+            if (offlinePlayer.isOnline() && announce) {
+                executor.sendMessage(Lang.LOADING.asColoredString(offlinePlayer.getPlayer()));
+            }
+            return ActionResponse.Type.UNAVAILABLE_PLAYER;
+        }
         if (!user.isOnline()) {
             return ActionResponse.Type.UNAVAILABLE_PLAYER;
         }

@@ -11,6 +11,7 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 public final class CustomFireworkBuilder {
     private List<Color> colors;
@@ -85,10 +86,15 @@ public final class CustomFireworkBuilder {
             switch (key) {
                 case "colors":
                     List<Color> colors = parseColors(value);
-                    builder.setColors(colors);
+                    // A firework effect without any color cannot be built.
+                    if (!colors.isEmpty()) builder.setColors(colors);
                     break;
                 case "type":
-                    builder.setType(FireworkEffect.Type.valueOf(value.toUpperCase()));
+                    try {
+                        builder.setType(FireworkEffect.Type.valueOf(value.toUpperCase(Locale.ENGLISH)));
+                    } catch (IllegalArgumentException ex) {
+                        DailyRewardsPlugin.get().getLogger().warning("Invalid firework type: " + value);
+                    }
                     break;
                 case "power":
                     try {
@@ -106,13 +112,16 @@ public final class CustomFireworkBuilder {
 
     private static List<Color> parseColors(String colorsString) {
         List<Color> colors = new ArrayList<>();
-        String[] colorStrings = colorsString.substring(colorsString.indexOf('{') + 1, colorsString.indexOf('}')).split(";");
-        for (String colorString : colorStrings) {
+        // Braces are optional; without them substring(0, -1) used to throw.
+        final int start = colorsString.indexOf('{');
+        final int end = colorsString.indexOf('}');
+        final String list = start != -1 && end > start ? colorsString.substring(start + 1, end) : colorsString;
+        for (String colorString : list.split(";")) {
             try {
-                Color color = Color.fromRGB(Integer.parseInt(colorString, 16));
+                Color color = Color.fromRGB(Integer.parseInt(colorString.trim(), 16));
                 colors.add(color);
-            } catch (NumberFormatException e) {
-                System.out.println("Invalid color: " + colorString);
+            } catch (IllegalArgumentException e) {
+                DailyRewardsPlugin.get().getLogger().warning("Invalid firework color: " + colorString);
             }
         }
         return colors;

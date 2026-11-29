@@ -157,11 +157,14 @@ public enum Config {
 
     public Map<String, String> asStringMap() {
         Map<String, String> map = new HashMap<>();
-        ConfigurationSection section = configYamlFile.getConfiguration().getConfigurationSection(asString());
+        // reload() keeps a section only as its toString(), which used to be looked
+        // up here as a path, so the section was never found. Read it from the file.
+        ConfigurationSection section = configYamlFile.getConfiguration()
+                .getConfigurationSection("config." + name().toLowerCase(Locale.ENGLISH).replace('_', '-'));
         if (section == null) return map;
         for (String key : section.getKeys(false)) {
-            String editedKey = key.toUpperCase(Locale.ENGLISH).replace("-", "_");
-            map.put(editedKey, section.getString(key));
+            // Kept as written, these are names like useUnicode that are case-sensitive.
+            map.put(key, section.getString(key));
         }
         return map;
     }
@@ -174,12 +177,18 @@ public enum Config {
         return strings.get(getName());
     }
 
+    /**
+     * Returns a copy, callers (ItemBuilder) modify the item they get. Handing out the
+     * cached instance let menus overwrite each other's names and lore (concurrently
+     * on Folia) and setGlow(false) stripped configured enchantments for good.
+     */
     public ItemStack asAnItem() {
-        return items.get(getName());
+        final ItemStack item = items.get(getName());
+        return item == null ? null : item.clone();
     }
 
     public String asUppercase() {
-        return this.asString().toUpperCase();
+        return this.asString().toUpperCase(Locale.ENGLISH);
     }
 
     public boolean asBoolean() {

@@ -4,6 +4,7 @@ import eu.athelion.dailyrewards.configuration.file.Config;
 import eu.athelion.dailyrewards.configuration.file.Lang;
 
 import java.util.Arrays;
+import java.util.Locale;
 
 
 public enum RewardType {
@@ -29,9 +30,13 @@ public enum RewardType {
 				.orElse(null);
 	}
 
+	/**
+	 * Used as the storage key, column name and in permissions, so it must not depend
+	 * on the server locale: with a Turkish locale DAILY became "daıly" (dotless i).
+	 */
 	@Override
 	public String toString() {
-		return this.name().toLowerCase();
+		return this.name().toLowerCase(Locale.ENGLISH);
 	}
 
 	public String getName() {

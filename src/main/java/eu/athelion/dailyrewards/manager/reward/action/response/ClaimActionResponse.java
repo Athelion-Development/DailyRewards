@@ -16,7 +16,10 @@ public enum ClaimActionResponse implements ActionResponse {
         this.message = message;
     }
 
+    /**
+     * UNKNOWN (e.g. a cancelled PlayerPreClaimRewardEvent) has no message of its own.
+     */
     public String getMessage() {
-        return message.asColoredString();
+        return message == null ? "" : message.asColoredString();
     }
 }

@@ -7,10 +7,10 @@ import eu.athelion.dailyrewards.util.TextUtil;
 import eu.athelion.dailyrewards.util.builder.CustomFireworkBuilder;
 import net.md_5.bungee.api.ChatMessageType;
 import net.md_5.bungee.api.chat.TextComponent;
-import org.apache.commons.lang.StringUtils;
 import org.bukkit.entity.Player;
 
 import java.util.*;
+import java.util.logging.Level;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -26,61 +26,70 @@ public class ActionsExecutor {
 
 
         actions.forEach(action -> {
-            String line = action.getStatement();
+            // The cooldown is already applied at this point, so one broken line must
+            // not cost the player the rest of the reward.
+            try {
+                String line = action.getStatement();
 
-            Matcher matcher = placeholderPattern.matcher(line);
+                Matcher matcher = placeholderPattern.matcher(line);
 
-            while (matcher.find()) {
-                words.add(matcher.group());
-            }
+                while (matcher.find()) {
+                    words.add(matcher.group());
+                }
 
-            for (String word : words) {
-                switch (word) {
-                    case "%player%":
-                        line = StringUtils.replace(line, word, player.getName());
+                for (String word : words) {
+                    switch (word) {
+                        case "%player%":
+                            line = line.replace(word, player.getName());
+                            break;
+                        case "%type%":
+                            line = line.replace(word, rewardIdentifier);
+                            break;
+                    }
+                }
+
+                String lineWithPlaceholders = TextUtil.applyPlaceholdersToString(player, line);
+                String coloredLine = TextUtil.colorize(lineWithPlaceholders);
+
+                switch (action.getActionType()) {
+                    case CONSOLE:
+                        DailyRewardsPlugin.get().runSync(() ->
+                                DailyRewardsPlugin.get().executeCommandAsConsole(lineWithPlaceholders)
+                        );
                         break;
-                    case "%type%":
-                        line = StringUtils.replace(line, word, rewardIdentifier);
+                    case PLAYER:
+                        // performCommand expects the command without a leading slash,
+                        // but configs are commonly written with one.
+                        player.performCommand(lineWithPlaceholders.startsWith("/")
+                                ? lineWithPlaceholders.substring(1)
+                                : lineWithPlaceholders);
+                        break;
+                    case MESSAGE:
+                        TextUtil.sendListToPlayer(player, Splitter.on("|").splitToList(coloredLine));
+                        break;
+                    case ACTIONBAR:
+                        player.spigot().sendMessage(ChatMessageType.ACTION_BAR, TextComponent.fromLegacyText(coloredLine));
+                        break;
+                    case TITLE:
+                        titleText[0] = coloredLine;
+                        break;
+                    case SUBTITLE:
+                        titleText[1] = coloredLine;
+                        break;
+                    case SOUND:
+                        PlayerUtil.playSound(player, line.toUpperCase(Locale.ENGLISH));
+                        break;
+                    case FIREWORK:
+                        CustomFireworkBuilder
+                                .fromString(line)
+                                .launch(player.getLocation());
                         break;
                 }
-            }
-
-            String lineWithPlaceholders = TextUtil.applyPlaceholdersToString(player, line);
-            String coloredLine = TextUtil.colorize(lineWithPlaceholders);
-
-            switch (action.getActionType()) {
-                case CONSOLE:
-                    DailyRewardsPlugin.get().runSync(() ->
-                            DailyRewardsPlugin.get().executeCommandAsConsole(lineWithPlaceholders)
-                    );
-                    break;
-                case PLAYER:
-                    // performCommand expects the command without a leading slash,
-                    // but configs are commonly written with one.
-                    player.performCommand(lineWithPlaceholders.startsWith("/")
-                            ? lineWithPlaceholders.substring(1)
-                            : lineWithPlaceholders);
-                    break;
-                case MESSAGE:
-                    TextUtil.sendListToPlayer(player, Splitter.on("|").splitToList(coloredLine));
-                    break;
-                case ACTIONBAR:
-                    player.spigot().sendMessage(ChatMessageType.ACTION_BAR, TextComponent.fromLegacyText(coloredLine));
-                    break;
-                case TITLE:
-                    titleText[0] = coloredLine;
-                    break;
-                case SUBTITLE:
-                    titleText[1] = coloredLine;
-                    break;
-                case SOUND:
-                    PlayerUtil.playSound(player, line.toUpperCase(Locale.ENGLISH));
-                    break;
-                case FIREWORK:
-                    CustomFireworkBuilder
-                            .fromString(line)
-                            .launch(player.getLocation());
-                    break;
+            } catch (Exception exception) {
+                DailyRewardsPlugin.get().getLogger().log(Level.WARNING, String.format(
+                        "Failed to run reward action '[%s] %s' of the %s reward for %s",
+                        action.getActionType().name().toLowerCase(Locale.ENGLISH), action.getStatement(),
+                        rewardIdentifier, player.getName()), exception);
             }
         });
 

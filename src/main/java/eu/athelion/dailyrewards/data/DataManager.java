@@ -100,6 +100,16 @@ public class DataManager {
 			final ConfigurationSection section = playerData.getConfigurationSection("rewards");
 			final int multiplier = 60 * 60 * 1000;
 
+			// With a Turkish server locale the daily reward used to be stored as
+			// "daıly" (dotless i). Move it over so those players keep their cooldown.
+			final String legacyDailyKey = "daıly";
+			if (section.isSet(legacyDailyKey)) {
+				if (!section.isSet(RewardType.DAILY.toString())) {
+					section.set(RewardType.DAILY.toString(), section.get(legacyDailyKey));
+				}
+				section.set(legacyDailyKey, null);
+			}
+
 			setDefaultValue(section, RewardType.DAILY.toString(), Config.DAILY_AVAILABLE_AFTER_FIRST_JOIN.asBoolean() ? 0 : currentTimeInMillis + Config.DAILY_COOLDOWN.asLong() * multiplier);
 			setDefaultValue(section, RewardType.WEEKLY.toString(), Config.WEEKLY_AVAILABLE_AFTER_FIRST_JOIN.asBoolean() ? 0 : currentTimeInMillis + Config.WEEKLY_COOLDOWN.asLong() * multiplier);
 			setDefaultValue(section, RewardType.MONTHLY.toString(), Config.MONTHLY_AVAILABLE_AFTER_FIRST_JOIN.asBoolean() ? 0 : currentTimeInMillis + Config.MONTHLY_COOLDOWN.asLong() * multiplier);

@@ -7,7 +7,6 @@ import eu.athelion.dailyrewards.manager.reward.ActionType;
 import eu.athelion.dailyrewards.manager.reward.RewardAction;
 import me.clip.placeholderapi.PlaceholderAPI;
 import net.md_5.bungee.api.ChatColor;
-import org.apache.commons.lang.StringUtils;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
@@ -25,10 +24,12 @@ public class TextUtil {
     private static Method COLOR_FROM_CHAT_COLOR;
     private static Method CHAT_COLOR_FROM_COLOR;
     private static final boolean hexSupport;
-    private static final Pattern gradient = Pattern.compile("<(#[A-Za-z0-9]{6})>(.*?)</(#[A-Za-z0-9]{6})>");;
-    private static final Pattern singleHexColor = Pattern.compile("<(#[A-Za-z0-9]{6})>(.*?)");
+    // Only real hex digits, Color.decode throws on anything else (e.g. <#gggggg>),
+    // which used to abort whatever was being colorized.
+    private static final Pattern gradient = Pattern.compile("<(#[A-Fa-f0-9]{6})>(.*?)</(#[A-Fa-f0-9]{6})>");;
+    private static final Pattern singleHexColor = Pattern.compile("<(#[A-Fa-f0-9]{6})>(.*?)");
     private static final Pattern legacyGradient = Pattern.compile("<(&[A-Za-z0-9])>(.*?)</(&[A-Za-z0-9])>");;
-    private static final Pattern rgb = Pattern.compile("&\\{(#......)}");;
+    private static final Pattern rgb = Pattern.compile("&\\{(#[A-Fa-f0-9]{6})}");;
 
     static {
         try {
@@ -198,18 +199,43 @@ public class TextUtil {
         }});
     }
 
+    /**
+     * Replaces all keys in a single pass, like commons-lang's replaceEach: replaced
+     * text is not scanned again, and at each position the earliest match wins.
+     * commons-lang 2 is no longer part of the Bukkit API, so it is not used here.
+     */
     public static String replaceString(String messageToReplace, final Map<String, String> definitions){
-        final String[] keys = definitions.keySet().toArray(new String[0]);
-        final String[] values = definitions.values().toArray(new String[0]);
+        if (messageToReplace == null || definitions.isEmpty()) {
+            return messageToReplace;
+        }
 
-        return org.apache.commons.lang.StringUtils.replaceEach(messageToReplace, keys, values);
-    }
+        StringBuilder result = null;
+        int position = 0;
+        while (true) {
+            int matchIndex = -1;
+            Map.Entry<String, String> match = null;
+            for (Map.Entry<String, String> definition : definitions.entrySet()) {
+                final String key = definition.getKey();
+                if (key == null || key.isEmpty() || definition.getValue() == null) continue;
 
-    public static List<String> replaceList(String listAsStringToReplace, final Map<String, String> definitions){
-        final String[] keys = definitions.keySet().toArray(new String[]{});
-        final String[] values = definitions.values().toArray(new String[]{});
+                final int index = messageToReplace.indexOf(key, position);
+                if (index != -1 && (matchIndex == -1 || index < matchIndex)) {
+                    matchIndex = index;
+                    match = definition;
+                }
+            }
 
-        return Splitter.on("⎶").splitToList(StringUtils.replaceEach(listAsStringToReplace, keys, values));
+            if (match == null) break;
+
+            if (result == null) result = new StringBuilder(messageToReplace.length());
+            result.append(messageToReplace, position, matchIndex).append(match.getValue());
+            position = matchIndex + match.getKey().length();
+        }
+
+        if (result == null) {
+            return messageToReplace;
+        }
+        return result.append(messageToReplace, position, messageToReplace.length()).toString();
     }
 
     public static List<String> replaceList(List<String> lore, final Map<String, String> definitions) {

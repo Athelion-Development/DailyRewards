@@ -11,6 +11,9 @@ import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.*;
 
 public enum Lang {
@@ -125,8 +128,21 @@ public enum Lang {
 	}
 
 	public static void reload(Config language) {
-        YamlFile langYamlFile = new YamlFile("lang/" + language.asString() + ".yml",
-                DailyRewardsPlugin.get().getDataFolder(), YamlFile.UpdateMethod.EVERYTIME);
+		final DailyRewardsPlugin plugin = DailyRewardsPlugin.get();
+
+		String filePath = "lang/" + language.asString() + ".yml";
+		boolean bundled = isBundled(filePath);
+		if (!bundled && !new File(plugin.getDataFolder(), filePath).exists()) {
+			plugin.getLogger().warning("Language file " + filePath + " does not exist, using English instead.");
+			filePath = "lang/English.yml";
+			bundled = true;
+		}
+
+		// Only bundled languages have a template to update from (and to recreate a
+		// deleted file from). Updating a custom language threw on the missing
+		// resource and the plugin failed to enable.
+		YamlFile langYamlFile = new YamlFile(filePath, plugin.getDataFolder(),
+				bundled ? YamlFile.UpdateMethod.EVERYTIME : YamlFile.UpdateMethod.NEVER);
 
 		if (HookManager.isHookEnabled(HookManager.getPlaceholderApiHook())) {
 			DailyRewardsPlugin.get().getLogger().info("Using PAPI text modifier");
@@ -151,6 +167,14 @@ public enum Lang {
 					} else
 						messages.put(editedKey, Objects.requireNonNull(langSection.getString(key)).replace("%prefix%", Lang.PREFIX.asColoredString()));
 				});
+	}
+
+	private static boolean isBundled(String resourcePath) {
+		try (InputStream in = DailyRewardsPlugin.get().getResource(resourcePath)) {
+			return in != null;
+		} catch (IOException e) {
+			return false;
+		}
 	}
 
 	public List<String> asReplacedList(final Map<String, String> definitions) {
