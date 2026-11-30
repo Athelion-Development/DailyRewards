@@ -1,6 +1,7 @@
 #
 # Od wersji 1.16 możesz także używać kolorów HEX.
 # Zamiast formatu &f użyj <#ffffff>
+# lub &#ffffff
 # a dla gradientu: <#ffffff>Tekst, na który zostanie zastosowany gradient</#000000>
 #
 # Everything about the models and colouring can be found at https://ultimaterewards.athelion.eu/colors-and-models
@@ -17,6 +18,8 @@ lang:
   unavailable-player: "%prefix% &cGracz nie jest dostępny!"
   unavailable-setting: "%prefix% &cTo ustawienie nie istnieje!"
   reward-disabled: "%prefix% &cNie można odebrać nagrody!"
+  claimed-for-other: "%prefix% &aOdebrano nagrodę &f%type% &adla gracza &f%player%&a."
+  claim-for-other-failed: "%prefix% &cGracz %player% nie może odebrać nagrody %type%, powód został mu wyświetlony."
   insufficient-permission: "%prefix% &cPotrzebujesz %permission% do wykonania tej akcji!"
   rewards-are-not-set: "%prefix% &cNagrody nie są ustawione!"
   reload-msg: "&e%prefix% &fPlugin został pomyślnie przeładowany"

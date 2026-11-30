@@ -49,7 +49,7 @@ Aliases: `/reward` = `/rw`, `/dreward`; `/rewards` = `/rws`, `/drewards`.
 
 | Permission | Description |
 |---|---|
-| `dailyreward.admin` | Grants every permission below |
+| `dailyreward.admin` | Grants every permission below except the premium rewards and the bypasses |
 | `dailyreward.use` | Open the rewards menu |
 | `dailyreward.daily` / `.weekly` / `.monthly` | Claim that reward |
 | `dailyreward.daily.premium` / `.weekly.premium` / `.monthly.premium` | Receive the premium version of that reward |
@@ -63,6 +63,8 @@ Aliases: `/reward` = `/rw`, `/dreward`; `/rewards` = `/rws`, `/drewards`.
 | `dailyreward.requiredPlaytime.bypass` | Skip the minimum playtime requirement |
 | `dailyreward.requiredFreeSlots.bypass` | Skip the full-inventory check |
 | `dailyreward.disabledWorlds.bypass` | Claim rewards in disabled worlds |
+
+All permissions default to operators, except the premium rewards and the bypasses, which have to be granted explicitly (operators included).
 
 ## Configuration
 

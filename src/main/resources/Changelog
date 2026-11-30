@@ -1,5 +1,22 @@
 DailyRewards 2.14.0
 
+Added
+- Hex colors in the &#ffffff format, next to the existing <#ffffff>. Servers
+  before 1.16 cannot show hex colors and drop the code instead of printing it.
+- /reward claim <type> <player> tells whoever ran it whether the claim worked
+  (new messages claimed-for-other and claim-for-other-failed).
+
+Changed
+- Permissions are declared in plugin.yml. They still default to operators,
+  except the premium rewards (dailyreward.<type>.premium) and the bypasses
+  (requiredPlaytime, requiredFreeSlots, disabledWorlds), which now have to be
+  granted explicitly, also to operators and holders of dailyreward.admin.
+  Negated permissions are respected; operators used to get everything regardless.
+- Sounds are resolved with XSound, so sound names work across versions (the
+  1.13+ names in the default config also play on 1.8-1.12).
+- PlayerPreClaimRewardEvent is only fired when a reward is about to be claimed,
+  not on every click (also without permission or while on cooldown).
+
 Database
 - PostgreSQL works. The table used a "long" column type, which PostgreSQL does
   not have, so the plugin failed to start.
@@ -36,6 +53,25 @@ Fixed
   reward claimed right before a restart stays claimed.
 - PlaceholderAPI placeholders survive /papi reload and no longer error without a
   player.
+- Auto-claim and /reward claim no longer close whatever inventory the player has
+  open; only the rewards menu is closed.
+- Reward fireworks no longer hurt the player or anyone nearby.
+- Invalid menu sizes are rounded to a valid one and slots outside a menu are
+  skipped, both with a warning on reload, instead of the menu failing to open.
+  Missing item names fall back to stone and CustomModel items work (without the
+  model) on versions before 1.14.
+- A $ or \ in a replaced value, e.g. in a cooldown format, no longer breaks the
+  menu.
+- Flat-file player data is released when the player leaves and /reward import
+  no longer keeps every file in memory.
+- A reward enabled with /reward reload can be claimed by players who are already
+  online.
+- A loaded but disabled AuthMe no longer suppresses join notifications and
+  auto-claims. AuthMe is now a soft dependency.
+- The plugin no longer fails to enable when another plugin uses the /dreward or
+  /drewards alias.
+- Only plugin.yml is filtered by Maven, so ${...} in configs and messages stays
+  as written, and the Changelog and TODO are no longer packaged into the jar.
 
 DailyRewards 2.13.0
 

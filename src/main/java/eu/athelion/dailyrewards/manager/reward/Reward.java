@@ -7,7 +7,6 @@ import org.bukkit.inventory.ItemStack;
 
 import java.util.Collections;
 import java.util.List;
-import java.util.stream.Collectors;
 
 public class Reward {
     private final RewardType rewardType;
@@ -101,7 +100,7 @@ public class Reward {
     }
 
     public List<Integer> getPosition() {
-        return position.asReplacedList().stream().map(Integer::parseInt).collect(Collectors.toList());
+        return position.asIntegerList();
     }
 
     public String getSound() {

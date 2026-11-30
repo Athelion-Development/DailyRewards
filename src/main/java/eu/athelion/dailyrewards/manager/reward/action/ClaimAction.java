@@ -5,6 +5,7 @@ import eu.athelion.dailyrewards.api.event.PlayerClaimRewardEvent;
 import eu.athelion.dailyrewards.api.event.PlayerPreClaimRewardEvent;
 import eu.athelion.dailyrewards.configuration.file.Config;
 import eu.athelion.dailyrewards.configuration.file.Lang;
+import eu.athelion.dailyrewards.manager.MenuManager;
 import eu.athelion.dailyrewards.manager.cooldown.Cooldown;
 import eu.athelion.dailyrewards.manager.cooldown.CooldownManager;
 import eu.athelion.dailyrewards.manager.reward.ActionsExecutor;
@@ -71,17 +72,6 @@ public class ClaimAction implements RewardAction<RewardType> {
             return ClaimActionResponse.UNAVAILABLE_REWARD;
         }
 
-        final List<String> rewardActions = TextUtil.replaceList(PermissionUtil.hasPremium(player, type) ? reward.getPremiumRewards() : reward.getDefaultRewards(), new HashMap<String, String>() {{
-            put("player", player.getName());
-        }});
-
-        PlayerPreClaimRewardEvent playerPreClaimRewardEvent = new PlayerPreClaimRewardEvent(player, reward.getType(), rewardActions);
-        Bukkit.getPluginManager().callEvent(playerPreClaimRewardEvent);
-
-        if (playerPreClaimRewardEvent.isCancelled()) {
-            return ClaimActionResponse.UNKNOWN;
-        }
-
         if (!PermissionUtil.hasPermission(player, type.getPermission())) {
             //if (!player.hasPermission(type.getPermission())) {
             //if (!fromCommand) return;
@@ -103,6 +93,19 @@ public class ClaimAction implements RewardAction<RewardType> {
 
         Cooldown cooldown = user.getCooldown(reward.getType());
         if (cooldown.isClaimable()) {
+            final List<String> rewardActions = TextUtil.replaceList(PermissionUtil.hasPremium(player, type) ? reward.getPremiumRewards() : reward.getDefaultRewards(), new HashMap<String, String>() {{
+                put("player", player.getName());
+            }});
+
+            // Only fired for a claim that is actually about to happen; it used to
+            // fire on every click, also without permission or while on cooldown.
+            PlayerPreClaimRewardEvent playerPreClaimRewardEvent = new PlayerPreClaimRewardEvent(player, reward.getType(), rewardActions);
+            Bukkit.getPluginManager().callEvent(playerPreClaimRewardEvent);
+
+            if (playerPreClaimRewardEvent.isCancelled()) {
+                return ClaimActionResponse.UNKNOWN;
+            }
+
             // Claim the reward before running any action, so a second click that
             // lands while the actions are still executing is rejected.
             CooldownManager.setCooldown(user, reward);
@@ -127,7 +130,9 @@ public class ClaimAction implements RewardAction<RewardType> {
                     Bukkit.broadcastMessage((PermissionUtil.hasPremium(player, type) ? reward.getCollectedPremiumMessage(player) : reward.getCollectedMessage(player)).replace("%player%", player.getName()));
                 }
             }
-            if (!menuShouldOpen) player.closeInventory();
+            // Only our own menu; auto-claim and commands used to close whatever the
+            // player had open (a chest, a login GUI, another plugin's menu).
+            if (!menuShouldOpen && isViewingRewardsMenu(player)) player.closeInventory();
 
         } else {
             if (!menuShouldOpen) {
@@ -137,9 +142,14 @@ public class ClaimAction implements RewardAction<RewardType> {
                 }}));
             }
             PlayerUtil.playSound(player, Config.UNAVAILABLE_REWARD_SOUND.asUppercase());
+            return ClaimActionResponse.ON_COOLDOWN;
         }
 
         return ActionResponse.Type.PROCEEDED;
+    }
+
+    private static boolean isViewingRewardsMenu(Player player) {
+        return player.getOpenInventory().getTopInventory().getHolder() instanceof MenuManager.RewardsInventoryHolder;
     }
 
     @Override

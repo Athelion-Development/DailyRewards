@@ -30,6 +30,8 @@ public class TextUtil {
     private static final Pattern singleHexColor = Pattern.compile("<(#[A-Fa-f0-9]{6})>(.*?)");
     private static final Pattern legacyGradient = Pattern.compile("<(&[A-Za-z0-9])>(.*?)</(&[A-Za-z0-9])>");;
     private static final Pattern rgb = Pattern.compile("&\\{(#[A-Fa-f0-9]{6})}");;
+    // &#ffffff, the format most other plugins use.
+    private static final Pattern ampersandHex = Pattern.compile("&#([A-Fa-f0-9]{6})");
 
     static {
         try {
@@ -58,6 +60,11 @@ public class TextUtil {
     public static String colorize(String text, char colorSymbol) {
         if (text == null) {
             text = "Not found";
+        }
+
+        // Before the other formats, the gradients only handle <#...> colors.
+        if (colorSymbol == '&') {
+            text = replaceAmpersandHex(text);
         }
 
         Matcher g = gradient.matcher(text);
@@ -103,6 +110,27 @@ public class TextUtil {
         }
 
         return ChatColor.translateAlternateColorCodes(colorSymbol, text);
+    }
+
+    /**
+     * Turns &#ffffff into a hex color. Servers before 1.16 cannot show hex colors,
+     * so the code is removed there instead of being printed as text.
+     */
+    private static String replaceAmpersandHex(String text) {
+        if (text.indexOf("&#") == -1) {
+            return text;
+        }
+
+        final Matcher matcher = ampersandHex.matcher(text);
+        final StringBuffer buffer = new StringBuffer();
+        while (matcher.find()) {
+            final String replacement = hexSupport
+                    ? fromColor(new Color(Integer.parseInt(matcher.group(1), 16))).toString()
+                    : "";
+            matcher.appendReplacement(buffer, Matcher.quoteReplacement(replacement));
+        }
+        matcher.appendTail(buffer);
+        return buffer.toString();
     }
 
     public static String removeColors(String text) {
@@ -239,7 +267,15 @@ public class TextUtil {
     }
 
     public static List<String> replaceList(List<String> lore, final Map<String, String> definitions) {
-        String patternString = "%(" + String.join("|", definitions.keySet()) + ")%";
+        if (definitions.isEmpty()) {
+            return new ArrayList<>(lore);
+        }
+
+        // Keys and values are literal text: a $ or \ in a value (e.g. in a cooldown
+        // format) used to throw, and regex characters in a key changed the pattern.
+        String patternString = "%(" + definitions.keySet().stream()
+                .map(Pattern::quote)
+                .collect(Collectors.joining("|")) + ")%";
         Pattern pattern = Pattern.compile(patternString);
 
         return lore.stream()
@@ -247,7 +283,8 @@ public class TextUtil {
                     Matcher matcher = pattern.matcher(line);
                     StringBuffer sb = new StringBuffer();
                     while (matcher.find()) {
-                        matcher.appendReplacement(sb, definitions.get(matcher.group(1)));
+                        final String value = definitions.get(matcher.group(1));
+                        matcher.appendReplacement(sb, Matcher.quoteReplacement(value == null ? matcher.group() : value));
                     }
                     matcher.appendTail(sb);
                     return sb.toString();

@@ -80,6 +80,10 @@ public abstract class MainCommand implements TabExecutor {
 
     public void registerMainCommand(JavaPlugin plugin, String cmdName) {
         PluginCommand cmd = plugin.getCommand(cmdName);
+        if (cmd == null) {
+            plugin.getLogger().warning("Command /" + cmdName + " is missing from plugin.yml and was not registered.");
+            return;
+        }
 
         cmd.setExecutor(this);
         cmd.setTabCompleter(this);

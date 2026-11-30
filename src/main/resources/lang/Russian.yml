@@ -1,6 +1,7 @@
 #
 # Начиная с версии 1.16, вы также можете использовать HEX цвета.
 # Вместо формата &f используйте <#ffffff>
+# или &#ffffff
 # и для градиента: <#ffffff>Текст, к которому будет применен градиент</#000000>
 #
 # Everything about the models and colouring can be found at https://ultimaterewards.athelion.eu/colors-and-models
@@ -17,6 +18,8 @@ lang:
   unavailable-player: "%prefix% &cИгрок недоступен!"
   unavailable-setting: "%prefix% &cЭта настройка не существует!"
   reward-disabled: "%prefix% &cНаграда не может быть получена!"
+  claimed-for-other: "%prefix% &aВы получили награду &f%type% &aза игрока &f%player%&a."
+  claim-for-other-failed: "%prefix% &cИгрок %player% не может получить награду %type%, причина показана ему."
   insufficient-permission: "%prefix% &cВам нужно %permission% на это действие!"
   rewards-are-not-set: "%prefix% &cНаграды не установлены!"
   reload-msg: "&e%prefix% &fПлагин был успешно перезагружен"

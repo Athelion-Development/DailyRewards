@@ -5,16 +5,22 @@ import eu.athelion.dailyrewards.hook.Hook;
 import eu.athelion.dailyrewards.hook.HookManager;
 import eu.athelion.dailyrewards.user.User;
 import eu.athelion.dailyrewards.user.UserHandler;
-import eu.athelion.dailyrewards.util.VersionUtil;
 import fr.xephi.authme.events.LoginEvent;
+import org.bukkit.plugin.Plugin;
 import org.bukkit.event.EventHandler;
 import org.jetbrains.annotations.Nullable;
 
 public class AuthMeHook implements Hook<Void> {
     private boolean isHooked;
 
+    /**
+     * Only when AuthMe actually enabled (it is a softdepend, so it enables first).
+     * A loaded but failed AuthMe used to suppress every join notification and
+     * auto-claim, because the login event never came.
+     */
     private boolean hook(){
-        return VersionUtil.isLoaded("AuthMe");
+        final Plugin authMe = DailyRewardsPlugin.get().getServer().getPluginManager().getPlugin("AuthMe");
+        return authMe != null && authMe.isEnabled();
     }
 
     @Override

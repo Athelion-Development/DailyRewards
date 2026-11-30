@@ -127,24 +127,93 @@ public enum Config {
                         strings.put(editedKey, configSection.getString(key));
                 });
 
+        normalizeInventorySize(MENU_SIZE);
+        normalizeInventorySize(SETTINGS_MENU_SIZE);
         loadItems();
+        warnAboutInvalidPositions();
 
         Lang.reload(LANGUAGE);
+    }
+
+    /**
+     * Inventories need 9 to 54 slots in steps of 9, anything else made opening the
+     * menu throw. Rounds up to the next valid size.
+     */
+    private static void normalizeInventorySize(Config config) {
+        final String raw = strings.get(config.getName());
+        int size;
+        try {
+            size = Integer.parseInt(raw.trim());
+        } catch (NullPointerException | NumberFormatException ex) {
+            size = 45;
+        }
+
+        int normalized = Math.max(9, Math.min(54, ((size + 8) / 9) * 9));
+        if (String.valueOf(normalized).equals(raw)) return;
+
+        DailyRewardsPlugin.get().getLogger().warning(String.format(
+                "%s must be 9, 18, 27, 36, 45 or 54 but is '%s', using %d.", configKey(config), raw, normalized));
+        strings.put(config.getName(), String.valueOf(normalized));
+    }
+
+    /**
+     * Slots outside the menu are skipped when the menu is built, this only tells
+     * the admin about them once instead of failing in front of the player.
+     */
+    private static void warnAboutInvalidPositions() {
+        final int menuSize = MENU_SIZE.asInt();
+        final int settingsSize = SETTINGS_MENU_SIZE.asInt();
+
+        for (Config positions : new Config[]{DAILY_POSITIONS, WEEKLY_POSITIONS, MONTHLY_POSITIONS}) {
+            final List<String> slots = lists.get(positions.getName());
+            if (slots == null) continue;
+            for (String slot : slots) {
+                warnIfInvalidSlot(positions, slot, menuSize);
+            }
+        }
+
+        warnIfInvalidSlot(SETTINGS_POSITION, strings.get(SETTINGS_POSITION.getName()), menuSize);
+        for (Config position : new Config[]{JOIN_NOTIFICATION_POSITION, AUTO_CLAIM_REWARDS_POSITION, SETTINGS_BACK_POSITION}) {
+            warnIfInvalidSlot(position, strings.get(position.getName()), settingsSize);
+        }
+    }
+
+    private static void warnIfInvalidSlot(Config config, String slot, int inventorySize) {
+        final Integer parsed = parseInteger(slot);
+        if (parsed != null && parsed >= 0 && parsed < inventorySize) return;
+
+        DailyRewardsPlugin.get().getLogger().warning(String.format(
+                "%s contains slot '%s', which is not between 0 and %d. It is ignored.",
+                configKey(config), slot, inventorySize - 1));
+    }
+
+    private static String configKey(Config config) {
+        return config.name().toLowerCase(Locale.ENGLISH).replace('_', '-');
+    }
+
+    private static Integer parseInteger(String value) {
+        if (value == null) return null;
+        try {
+            return Integer.parseInt(value.trim());
+        } catch (NumberFormatException ex) {
+            return null;
+        }
     }
 
     private static void loadItems() {
         Arrays.stream(values()).map(Enum::name).filter(valueName -> valueName.endsWith("ITEM")).forEach(valueItemName -> {
             String itemName = strings.get(valueItemName);
+            if (itemName == null || itemName.trim().isEmpty()) {
+                DailyRewardsPlugin.get().getLogger().warning(valueItemName.toLowerCase(Locale.ENGLISH).replace('_', '-')
+                        + " is not set, using stone instead.");
+                items.put(valueItemName, XMaterial.STONE.parseItem());
+                return;
+            }
+
             if (itemName.length() > 64) {
                 items.put(valueItemName, SkullCreator.itemFromBase64(itemName));
             } else if (itemName.startsWith("CustomModel")) {
-                Material material = Material.valueOf(TextUtil.getPlaceholders(itemName, "[").stream().findFirst().get().replace("[", "").replace("]", "").toUpperCase(Locale.ENGLISH));
-                int data = Integer.parseInt(TextUtil.getPlaceholders(itemName, "{").stream().findFirst().get().replace("{", "").replace("}", ""));
-                final ItemStack itemStack = new ItemStack(material);
-                final ItemMeta meta = itemStack.getItemMeta();
-                meta.setCustomModelData(data);
-                itemStack.setItemMeta(meta);
-                items.put(valueItemName, itemStack);
+                items.put(valueItemName, parseCustomModelItem(valueItemName, itemName));
             } else if (HookManager.getItemsAdderHook().isOn() && HookManager.getItemsAdderHook().hasItem(itemName)) {
                 items.put(valueItemName, Objects.requireNonNull(HookManager.getItemsAdderHook().getItem(itemName)));
             } else if (HookManager.getOraxenHook().isOn() && OraxenItems.exists(itemName)) {
@@ -153,6 +222,40 @@ public enum Config {
                 items.put(valueItemName, XMaterial.matchXMaterial(itemName.toUpperCase(Locale.ENGLISH)).orElse(XMaterial.STONE).parseItem());
             }
         });
+    }
+
+    /**
+     * CustomModel[MATERIAL]{data}. Custom model data only exists from 1.14, on older
+     * servers the plain material is used instead of failing the whole reload.
+     */
+    private static ItemStack parseCustomModelItem(String configName, String value) {
+        final String key = configName.toLowerCase(Locale.ENGLISH).replace('_', '-');
+        final Optional<String> materialName = TextUtil.getPlaceholders(value, "[").stream().findFirst();
+        final Optional<String> modelData = TextUtil.getPlaceholders(value, "{").stream().findFirst();
+
+        final Optional<XMaterial> material = materialName
+                .map(name -> name.replace("[", "").replace("]", "").trim())
+                .flatMap(XMaterial::matchXMaterial);
+        if (!material.isPresent() || material.get().parseItem() == null) {
+            DailyRewardsPlugin.get().getLogger().warning(key + " has an invalid material in '" + value + "', using stone instead.");
+            return XMaterial.STONE.parseItem();
+        }
+
+        final ItemStack itemStack = material.get().parseItem();
+        final Integer data = modelData.map(raw -> parseInteger(raw.replace("{", "").replace("}", ""))).orElse(null);
+        if (data == null) {
+            DailyRewardsPlugin.get().getLogger().warning(key + " has invalid custom model data in '" + value + "', it is ignored.");
+            return itemStack;
+        }
+
+        try {
+            final ItemMeta meta = itemStack.getItemMeta();
+            meta.setCustomModelData(data);
+            itemStack.setItemMeta(meta);
+        } catch (NoSuchMethodError ex) {
+            DailyRewardsPlugin.get().getLogger().warning(key + " uses custom model data, which needs 1.14 or newer. It is ignored.");
+        }
+        return itemStack;
     }
 
     public Map<String, String> asStringMap() {
@@ -203,7 +306,12 @@ public enum Config {
         return Integer.parseInt(asString());
     }
 
+    /**
+     * Entries that are not numbers are skipped, reload already warned about them.
+     */
     public List<Integer> asIntegerList() {
-        return asReplacedList().stream().map(Integer::parseInt).collect(Collectors.toList());
+        final List<String> list = asReplacedList();
+        if (list == null) return new ArrayList<>();
+        return list.stream().map(Config::parseInteger).filter(Objects::nonNull).collect(Collectors.toList());
     }
 }

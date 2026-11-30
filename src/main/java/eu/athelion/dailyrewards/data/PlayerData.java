@@ -43,10 +43,30 @@ public class PlayerData extends YamlConfiguration {
 	}
 
 	public static void removeConfigs() {
-		final Collection<PlayerData> oldConfigurations = new ArrayList<>(configurations.values());
 		synchronized (configurations) {
-			oldConfigurations.forEach(PlayerData::discard);
+			configurations.clear();
 		}
+	}
+
+	/**
+	 * Drops the cached file of a player who left. Every change is saved right away,
+	 * so nothing is lost; the cache used to keep every player since the start.
+	 */
+	public static void unload(UUID uniqueId) {
+		synchronized (configurations) {
+			configurations.remove(uniqueId);
+		}
+	}
+
+	/**
+	 * Reads a player's file without caching it, for one-off bulk reads like the import.
+	 */
+	public static PlayerData read(UUID uniqueId) {
+		synchronized (configurations) {
+			final PlayerData cached = configurations.get(uniqueId);
+			if (cached != null) return cached;
+		}
+		return new PlayerData(uniqueId);
 	}
 
 	private void reload() {

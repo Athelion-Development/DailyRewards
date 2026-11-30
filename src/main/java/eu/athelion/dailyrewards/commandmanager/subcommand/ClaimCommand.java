@@ -6,6 +6,7 @@ import eu.athelion.dailyrewards.configuration.file.Lang;
 import eu.athelion.dailyrewards.manager.reward.Reward;
 import eu.athelion.dailyrewards.manager.reward.RewardType;
 import eu.athelion.dailyrewards.manager.reward.action.ClaimAction;
+import eu.athelion.dailyrewards.manager.reward.action.response.ActionResponse;
 import eu.athelion.dailyrewards.util.PermissionUtil;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
@@ -76,8 +77,17 @@ public class ClaimCommand implements SubCommand {
             return;
         }
 
-        new ClaimAction(sender)
+        final ActionResponse response = new ClaimAction(sender)
                 .disableMenuOpening()
                 .preCheck(claimingPlayer, rewardType);
+
+        // Every message of the claim goes to the claiming player, so whoever ran
+        // the command for someone else used to get no answer at all.
+        if (claimingPlayer != null && sender != claimingPlayer) {
+            final Lang message = ActionResponse.isProceeded(response) ? Lang.CLAIMED_FOR_OTHER : Lang.CLAIM_FOR_OTHER_FAILED;
+            sender.sendMessage(message.asColoredString()
+                    .replace("%player%", claimingPlayer.getName())
+                    .replace("%type%", rewardType.getPlaceholder()));
+        }
     }
 }

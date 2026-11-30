@@ -1,6 +1,7 @@
 #
 # Ab Version 1.16 können Sie auch HEX-Farben verwenden.
 # Anstelle des Formats &f verwenden Sie <#ffffff>
+# oder &#ffffff
 # und für den Farbverlauf: <#ffffff>Text, auf den der Farbverlauf angewendet wird</#000000>
 #
 # Everything about the models and colouring can be found at https://ultimaterewards.athelion.eu/colors-and-models
@@ -17,6 +18,8 @@ lang:
   unavailable-player: "%prefix% &cSpieler ist nicht verfügbar!"
   unavailable-setting: "%prefix% &cDiese Einstellung existiert nicht!"
   reward-disabled: "%prefix% &cBelohnung kann nicht beansprucht werden!"
+  claimed-for-other: "%prefix% &aDu hast die Belohnung &f%type% &afür &f%player% &abeansprucht."
+  claim-for-other-failed: "%prefix% &c%player% kann die Belohnung %type% nicht beanspruchen, der Grund wurde dem Spieler angezeigt."
   insufficient-permission: "%prefix% &cDu brauchst %permission% für diese Aktion!"
   rewards-are-not-set: "%prefix% &cBelohnungen sind nicht festgelegt!"
   reload-msg: "&e%prefix% &fPlugin wurde erfolgreich neu geladen"

@@ -75,6 +75,8 @@ public class MenuManager implements Listener {
             for (Reward reward : DailyRewardsPlugin.getRewardManager().getRewards()) {
                 Cooldown cooldown = user.getCooldown(reward.getType());
                 for (int slot : reward.getPosition()) {
+                    // Slots outside the menu are reported on reload.
+                    if (slot < 0 || slot >= inventory.getSize()) continue;
 
                     slotUpdates.add(() -> {
                         boolean premiumVariant = PermissionUtil.hasPremium(player, reward.getType());
@@ -133,6 +135,16 @@ public class MenuManager implements Listener {
         DailyRewardsPlugin.get().runAtEntity(player, runnable);
     }
 
+    /**
+     * Slots outside the inventory threw and the menu did not open at all.
+     * They are reported on reload.
+     */
+    private static void setItemSafely(Inventory inventory, int slot, ItemStack item) {
+        if (slot >= 0 && slot < inventory.getSize()) {
+            inventory.setItem(slot, item);
+        }
+    }
+
     private static boolean isViewing(Player player, InventoryHolder holder) {
         return player.isOnline() && player.getOpenInventory().getTopInventory().getHolder() == holder;
     }
@@ -161,12 +173,12 @@ public class MenuManager implements Listener {
                 settings.setItem(i, backgroundItem);
         }
 
-        settings.setItem(Config.SETTINGS_BACK_POSITION.asInt(), ItemBuilder.from(Config.SETTINGS_BACK_ITEM.asAnItem())
+        setItemSafely(settings, Config.SETTINGS_BACK_POSITION.asInt(), ItemBuilder.from(Config.SETTINGS_BACK_ITEM.asAnItem())
                 .setItemFlags(ItemFlag.values())
                 .setName(Lang.BACK.asColoredString(player))
                 .build());
 
-        settings.setItem(Config.JOIN_NOTIFICATION_POSITION.asInt(), ItemBuilder.from(
+        setItemSafely(settings, Config.JOIN_NOTIFICATION_POSITION.asInt(), ItemBuilder.from(
                         PermissionUtil.hasPermission(player, PermissionUtil.Permission.JOIN_NOTIFICATION_SETTING)
                                 ? (user.hasSettingEnabled(Setting.JOIN_NOTIFICATION) ? Config.SETTINGS_JOIN_NOTIFICATION_ENABLED_ITEM.asAnItem() : Config.SETTINGS_JOIN_NOTIFICATION_DISABLED_ITEM.asAnItem())
                                 : new ItemStack(Material.BARRIER))
@@ -188,7 +200,7 @@ public class MenuManager implements Listener {
                 ).build()
         );
 
-        settings.setItem(Config.AUTO_CLAIM_REWARDS_POSITION.asInt(), ItemBuilder.from(
+        setItemSafely(settings, Config.AUTO_CLAIM_REWARDS_POSITION.asInt(), ItemBuilder.from(
                         PermissionUtil.hasPermission(player, PermissionUtil.Permission.AUTO_CLAIM_SETTING)
                                 ? (user.hasSettingEnabled(Setting.AUTO_CLAIM) ? Config.SETTINGS_AUTO_CLAIM_ENABLED_ITEM.asAnItem() : Config.SETTINGS_AUTO_CLAIM_DISABLED_ITEM.asAnItem())
                                 : new ItemStack(Material.BARRIER))

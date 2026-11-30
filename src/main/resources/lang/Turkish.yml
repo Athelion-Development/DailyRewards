@@ -1,6 +1,7 @@
 #
 # 1.16 sürümünden itibaren HEX renklerini de kullanabilirsiniz.
 # &f formatı yerine <#ffffff> kullanın
+# veya &#ffffff
 # ve gradyan için: <#ffffff>Gradyanın uygulanacağı metin</#000000>
 #
 # Everything about the models and colouring can be found at https://ultimaterewards.athelion.eu/colors-and-models
@@ -17,6 +18,8 @@ lang:
   unavailable-player: "%prefix% &cOyuncu mevcut değil!"
   unavailable-setting: "%prefix% &cBu ayar mevcut değil!"
   reward-disabled: "%prefix% &cÖdül alınamıyor!"
+  claimed-for-other: "%prefix% &f%player% &aiçin &f%type% &aödülünü aldın."
+  claim-for-other-failed: "%prefix% &c%player% %type% ödülünü alamıyor, nedeni oyuncuya gösterildi."
   insufficient-permission: "%prefix% &cBu işlem için %permission% almanız gerekiyor!"
   rewards-are-not-set: "%prefix% &cÖdüller ayarlanmadı!"
   reload-msg: "&e%prefix% &fEklenti başarıyla yeniden yüklendi"

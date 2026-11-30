@@ -3,6 +3,7 @@ package eu.athelion.dailyrewards.user;
 import eu.athelion.dailyrewards.DailyRewardsPlugin;
 import eu.athelion.dailyrewards.api.event.ReminderReceiveEvent;
 import eu.athelion.dailyrewards.data.DataManager;
+import eu.athelion.dailyrewards.data.PlayerData;
 import eu.athelion.dailyrewards.hook.HookManager;
 import eu.athelion.dailyrewards.manager.reward.RewardType;
 import eu.athelion.dailyrewards.manager.reward.task.JoinNotificationTask;
@@ -140,6 +141,15 @@ public final class UserHandler implements Listener {
         pendingTasks.remove(uuid);
 
         final User user = UserHandler.removeUser(uuid);
+
+        if (!DataManager.isUsingMysql()) {
+            // Queued behind any pending save of this player, which still needs the
+            // file. Skipped if the player already joined again in the meantime.
+            DailyRewardsPlugin.get().runAsync(() -> {
+                if (UserHandler.getUser(uuid) == null) PlayerData.unload(uuid);
+            });
+        }
+
         if (user == null) {
             return;
         }

@@ -1,6 +1,7 @@
 #
 # 自1.16版本后，您可以使用Hex格式的颜色代码。
 # 替换 &f 的我的世界颜色格式为 <#ffffff> 即可。
+# 也可以使用 &#ffffff 格式。
 # 对于渐变：<#ffffff>文本将在这里应用渐变</#000000>。
 #
 # Everything about the models and colouring can be found at https://ultimaterewards.athelion.eu/colors-and-models
@@ -17,6 +18,8 @@ lang:
   unavailable-player: "%prefix% &c该玩家不存在！"
   unavailable-setting: "%prefix% &c该设置项不存在！"
   reward-disabled: "%prefix% &c无法获得该礼包！"
+  claimed-for-other: "%prefix% &a已为 &f%player% &a领取 &f%type% &a礼包。"
+  claim-for-other-failed: "%prefix% &c%player% 无法领取 %type% 礼包，原因已发送给该玩家。"
   insufficient-permission: "%prefix% &c您需要 %permission% 才能执行此操作！"
   rewards-are-not-set: "%prefix% &c尚未设置任何礼包！"
   reload-msg: "&e%prefix% &f插件已重载"

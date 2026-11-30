@@ -1,6 +1,7 @@
 #
 # From 1.16 version you can also use HEX colors.
 # Instead of &f format use <#ffffff>
+# or &#ffffff
 # and for gradient: <#ffffff>Text where will be applied gradient</#000000>
 #
 # Everything about the models and colouring can be found at https://ultimaterewards.athelion.eu/colors-and-models
@@ -17,6 +18,8 @@ lang:
   unavailable-player: "%prefix% &cPelaaja ei ole saatavilla!"
   unavailable-setting: "%prefix% &cTätä asetusta ei ole olemassa!"
   reward-disabled: "%prefix% &cPalkintoa ei voida hankkia!"
+  claimed-for-other: "%prefix% &aLunastit palkinnon &f%type% &apelaajalle &f%player%&a."
+  claim-for-other-failed: "%prefix% &cPelaaja %player% ei voi lunastaa palkintoa %type%, syy näytettiin hänelle."
   insufficient-permission: "%prefix% &cTarvitset %permission% tätä toimintoa varten!"
   rewards-are-not-set: "%prefix% &cPalkintoja ei ole asetettu!"
   reload-msg: "&e%prefix% &fLaajennus ladattiin onnistuneesti uudelleen"

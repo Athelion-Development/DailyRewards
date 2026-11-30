@@ -44,7 +44,7 @@ public class RewardManager {
         if (Config.DAILY_ENABLED.asBoolean())
             rewards.add(new Reward(RewardType.DAILY,
                     Config.DAILY_AVAILABLE_AFTER_FIRST_JOIN,
-                    Config.DAILY_COOLDOWN_FORMAT,
+                    Config.DAILY_PLACEHOLDER,
                     Config.DAILY_COOLDOWN,
                     Config.DAILY_COOLDOWN_FORMAT,
                     Config.DAILY_POSITIONS,
@@ -66,7 +66,7 @@ public class RewardManager {
         if (Config.WEEKLY_ENABLED.asBoolean())
             rewards.add(new Reward(RewardType.WEEKLY,
                     Config.WEEKLY_AVAILABLE_AFTER_FIRST_JOIN,
-                    Config.WEEKLY_COOLDOWN_FORMAT,
+                    Config.WEEKLY_PLACEHOLDER,
                     Config.WEEKLY_COOLDOWN,
                     Config.WEEKLY_COOLDOWN_FORMAT,
                     Config.WEEKLY_POSITIONS,
@@ -89,7 +89,7 @@ public class RewardManager {
             rewards.add(new Reward(
                     RewardType.MONTHLY,
                     Config.MONTHLY_AVAILABLE_AFTER_FIRST_JOIN,
-                    Config.MONTHLY_COOLDOWN_FORMAT,
+                    Config.MONTHLY_PLACEHOLDER,
                     Config.MONTHLY_COOLDOWN,
                     Config.MONTHLY_COOLDOWN_FORMAT,
                     Config.MONTHLY_POSITIONS,

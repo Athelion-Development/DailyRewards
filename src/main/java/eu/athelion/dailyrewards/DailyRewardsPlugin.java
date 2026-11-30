@@ -15,6 +15,7 @@ import eu.athelion.dailyrewards.updatechecker.UpdateNotificator;
 import eu.athelion.dailyrewards.user.User;
 import eu.athelion.dailyrewards.user.UserHandler;
 import eu.athelion.dailyrewards.util.VersionUtil;
+import eu.athelion.dailyrewards.util.builder.FireworkDamageListener;
 import io.github.g00fy2.versioncompare.Version;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
@@ -125,6 +126,7 @@ public final class DailyRewardsPlugin extends JavaPlugin {
         }
 
         registerCommands();
+        registerListeners(new FireworkDamageListener());
 
         ConsoleCommandSender console = getConsole();
 
@@ -187,8 +189,10 @@ public final class DailyRewardsPlugin extends JavaPlugin {
         new RewardMainCommand().registerMainCommand(this, "reward");
         new RewardsMainCommand().registerMainCommand(this, "rewards");
 
-        new RewardMainCommand().registerMainCommand(this, "dreward");
-        new RewardsMainCommand().registerMainCommand(this, "drewards");
+        // The command names from plugin.yml, not their aliases: an alias taken by
+        // another plugin resolved to null and the plugin failed to enable.
+        new RewardMainCommand().registerMainCommand(this, "dailyreward");
+        new RewardsMainCommand().registerMainCommand(this, "dailyrewards");
     }
 
     public void executeCommandAsConsole(String command) {

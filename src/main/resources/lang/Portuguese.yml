@@ -1,6 +1,7 @@
 #
 # From 1.16 version you can also use HEX colors.
 # Instead of &f format use <#ffffff>
+# or &#ffffff
 # and for gradient: <#ffffff>Text where will be applied gradient</#000000>
 #
 # Everything about the models and colouring can be found at https://ultimaterewards.athelion.eu/colors-and-models
@@ -19,6 +20,8 @@ lang:
   unavailable-player: '%prefix% &cJogador &n%player% &cnão está disponível'
   unavailable-setting: '%prefix% &cEsta configuração não existe!'
   reward-disabled: '%prefix% &cA recompensa não pode ser obtida!'
+  claimed-for-other: "%prefix% &aVocê resgatou a recompensa &f%type% &apara &f%player%&a."
+  claim-for-other-failed: "%prefix% &c%player% não pode resgatar a recompensa %type%, o motivo foi mostrado ao jogador."
   insufficient-permission: "%prefix% &cÉ necessária %permission% para esta ação!"
   rewards-are-not-set: '%prefix% &cAs recompensas não estão definidas!'
   reload-msg: '&e%prefix% &fO plug-in foi recarregado com sucesso'

@@ -5,22 +5,18 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
 public class PermissionUtil {
+    /**
+     * Defaults and the admin permission are declared in plugin.yml, so Bukkit
+     * resolves everything here. Granting everything to operators and admins in code
+     * ignored negated permissions and handed out premium rewards and bypasses that
+     * were never given to them.
+     */
     public static boolean hasPermission(CommandSender commandSender, String permission) {
         if (permission == null || commandSender == null) {
             return true;
         }
 
-        if (commandSender.isOp()) {
-            return true;
-        }
-
-        else if (commandSender.hasPermission(Permission.ADMIN_PERMISSION.get())) {
-            return true;
-        }
-
-        else {
-            return commandSender.hasPermission(permission);
-        }
+        return commandSender.hasPermission(permission);
     }
 
     public static boolean hasPermission(CommandSender commandSender, Permission permission){

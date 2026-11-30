@@ -1,6 +1,7 @@
 #
 # Починаючи з версії 1.16, ви також можете використовувати HEX кольори.
 # Замість формату &f використовуйте <#ffffff>
+# або &#ffffff
 # Для градієнта: <#ffffff>Текст, до якого буде застосовано градієнт</#000000>
 #
 # Все про моделі та кольори можна знайти на https://ultimaterewards.athelion.eu/colors-and-models
@@ -18,6 +19,8 @@ lang:
   unavailable-player: '%prefix% &cГравець недоступний!'
   unavailable-setting: '%prefix% &cЦього налаштування не існує!'
   reward-disabled: '%prefix% &cНагорода не може бути отримана!'
+  claimed-for-other: "%prefix% &aВи отримали нагороду &f%type% &aдля гравця &f%player%&a."
+  claim-for-other-failed: "%prefix% &cГравець %player% не може отримати нагороду %type%, причину показано йому."
   insufficient-permission: '%prefix% &cВам потрібен %permission% для цієї дії!'
   rewards-are-not-set: '%prefix% &cНагороди не встановлені!'
   reload-msg: '&e%prefix% &fПлагін було успішно перезавантажено'

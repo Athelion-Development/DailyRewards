@@ -64,7 +64,8 @@ public class DataManager {
 				UUID uuid = UUID.fromString(uuidString);
 				MySQLManager.createPlayer(uuidString);
 
-				ConfigurationSection data = PlayerData.getConfig(uuid).getConfigurationSection("rewards");
+				// Not cached, the import would otherwise keep every file in memory.
+				ConfigurationSection data = PlayerData.read(uuid).getConfigurationSection("rewards");
 				if (data == null) {
 					DailyRewardsPlugin.get().getLogger().warning("Skipping " + fileName + ", it has no rewards section.");
 					return;
@@ -131,8 +132,9 @@ public class DataManager {
 		if (isUsingMysql()) data = MySQLManager.getRewardsCooldown(player.getUniqueId());
 		else {
 			PlayerData playerData = PlayerData.getConfig(player.getUniqueId());
-			for (Reward reward : DailyRewardsPlugin.getRewardManager().getRewards()) {
-				final RewardType rewardType = reward.getType();
+			// Every type, not just the enabled ones: a reward enabled later with
+			// /reward reload stayed unclaimable for online players until they rejoined.
+			for (RewardType rewardType : RewardType.values()) {
 				data.put(rewardType.toString(), playerData.getString("rewards." + rewardType));
 			}
 			data.put("autoClaim", playerData.getString("rewards.autoClaim"));

@@ -14,6 +14,8 @@ import java.util.List;
 import java.util.Locale;
 
 public final class CustomFireworkBuilder {
+    public static final String NO_DAMAGE_METADATA = "nodamage";
+
     private List<Color> colors;
     private FireworkEffect.Type type;
     private int power;
@@ -52,7 +54,8 @@ public final class CustomFireworkBuilder {
 
     public void launch(Location location) {
         Firework firework = location.getWorld().spawn(location, Firework.class);
-        firework.setMetadata("nodamage", new FixedMetadataValue(DailyRewardsPlugin.get(), true));
+        // Read by FireworkDamageListener.
+        firework.setMetadata(NO_DAMAGE_METADATA, new FixedMetadataValue(DailyRewardsPlugin.get(), true));
         FireworkMeta fireworkMeta = firework.getFireworkMeta();
 
         FireworkEffect.Builder effectBuilder = FireworkEffect.builder();

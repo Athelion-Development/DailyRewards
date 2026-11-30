@@ -140,6 +140,9 @@ config:
   # [sound] - plays specified sound for the player
   # [firework] - launches a firework above the player
   #
+  # Careful with PlaceholderAPI placeholders in [console] lines: placeholders that
+  # return text players can change (nicknames, prefixes) end up in the command.
+  #
   daily-rewards:
     - "[console] give %player% iron_ingot 8"
     - "[console] give %player% gold_ingot 2"

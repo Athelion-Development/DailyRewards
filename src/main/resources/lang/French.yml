@@ -1,6 +1,7 @@
 #
 # À partir de la version 1.16, vous pouvez également utiliser des couleurs HEX.
 # Au lieu du format &f, utilisez <#ffffff>
+# ou &#ffffff
 # et pour le dégradé : <#ffffff>Texte où le dégradé sera appliqué</#000000>
 #
 # Everything about the models and colouring can be found at https://ultimaterewards.athelion.eu/colors-and-models
@@ -17,6 +18,8 @@ lang:
   unavailable-player: "%prefix% &cLe joueur n'est pas disponible !"
   unavailable-setting: "%prefix% &cCe paramètre n'existe pas !"
   reward-disabled: "%prefix% &cLa récompense ne peut pas être obtenue !"
+  claimed-for-other: "%prefix% &aTu as récupéré la récompense &f%type% &apour &f%player%&a."
+  claim-for-other-failed: "%prefix% &c%player% ne peut pas récupérer la récompense %type%, la raison lui a été affichée."
   insufficient-permission: "%prefix% &cVous avez besoin d'une %permission% pour cette action !"
   rewards-are-not-set: "%prefix% &cLes récompenses ne sont pas définies !"
   reload-msg: "&e%prefix% &fLe plugin a été rechargé avec succès"

@@ -1,6 +1,7 @@
 #
 # Od verze 1.16 můžete také používat HEX barvy.
 # Namísto formátu &f použijte <#ffffff>
+# nebo &#ffffff
 # a pro gradient: <#ffffff>Text, kde bude použit gradient</#000000>
 #
 # Návod pro custom modely a barvy najdete na https://ultimaterewards.athelion.eu/colors-and-models
@@ -17,6 +18,8 @@ lang:
   unavailable-player: "%prefix% &cHráč není dostupný!"
   unavailable-setting: "%prefix% &cToto nastavení neexistuje!"
   reward-disabled: "%prefix% &cOdměnu nelze získat!"
+  claimed-for-other: "%prefix% &aVyzvedl jsi odměnu &f%type% &apro hráče &f%player%&a."
+  claim-for-other-failed: "%prefix% &cHráč %player% nemůže vyzvednout odměnu %type%, důvod mu byl zobrazen."
   insufficient-permission: "%prefix% &cK této akci je zapotřebí %permission% permise!"
   rewards-are-not-set: "%prefix% &cOdměny nejsou nastaveny!"
   reload-msg: "&e%prefix% &fPlugin byl úspěšně znovu načten"

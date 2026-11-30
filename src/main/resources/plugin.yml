@@ -12,6 +12,7 @@ softdepend:
   - PlaceholderAPI
   - Oraxen
   - ItemsAdder
+  - AuthMe
 
 commands:
   reward:
@@ -22,3 +23,73 @@ commands:
     aliases: [dreward]
   dailyrewards:
     aliases: [drewards]
+
+# Regular permissions default to operators, like before they were declared here.
+# Premium variants and bypasses have to be given explicitly, also to operators.
+permissions:
+  dailyreward.admin:
+    description: Every command, menu and reward (premium variants and bypasses excluded)
+    default: op
+    children:
+      dailyreward.use: true
+      dailyreward.help: true
+      dailyreward.daily: true
+      dailyreward.weekly: true
+      dailyreward.monthly: true
+      dailyreward.settings: true
+      dailyreward.settings.joinnotification: true
+      dailyreward.settings.autoclaim: true
+      dailyreward.reload: true
+      dailyreward.manage: true
+      dailyreward.claim.others: true
+  dailyreward.use:
+    description: Opens the rewards menu
+    default: op
+  dailyreward.help:
+    description: Lists the available commands
+    default: op
+  dailyreward.daily:
+    description: Claims the daily reward
+    default: op
+  dailyreward.weekly:
+    description: Claims the weekly reward
+    default: op
+  dailyreward.monthly:
+    description: Claims the monthly reward
+    default: op
+  dailyreward.settings:
+    description: Opens the settings menu and toggles settings
+    default: op
+  dailyreward.settings.joinnotification:
+    description: Toggles the join notification
+    default: op
+  dailyreward.settings.autoclaim:
+    description: Toggles claiming rewards automatically on join
+    default: op
+  dailyreward.reload:
+    description: Reloads the configuration
+    default: op
+  dailyreward.manage:
+    description: Resets rewards of other players
+    default: op
+  dailyreward.claim.others:
+    description: Claims rewards for other players
+    default: op
+  dailyreward.daily.premium:
+    description: Receives the premium daily reward
+    default: false
+  dailyreward.weekly.premium:
+    description: Receives the premium weekly reward
+    default: false
+  dailyreward.monthly.premium:
+    description: Receives the premium monthly reward
+    default: false
+  dailyreward.requiredplaytime.bypass:
+    description: Claims without the required play time
+    default: false
+  dailyreward.requiredfreeslots.bypass:
+    description: Claims with a full inventory
+    default: false
+  dailyreward.disabledworlds.bypass:
+    description: Claims in disabled worlds
+    default: false
