@@ -1,0 +1,124 @@
+DailyRewards 2.14.0
+
+Database
+- PostgreSQL works. The table used a "long" column type, which PostgreSQL does
+  not have, so the plugin failed to start.
+- The MariaDB and PostgreSQL drivers are downloaded from Maven Central into the
+  libs folder on first start and verified by checksum. Servers only ship the
+  MySQL driver, so these backends could not connect before.
+- The rewards table now has a primary key and numeric cooldown columns. An
+  existing table is migrated automatically on start: duplicate rows are merged
+  (the latest cooldown wins) and the original table is kept as
+  Rewards_backup_<time>. Update every server sharing the database.
+- All queries use bound parameters instead of building SQL from strings.
+- Table lookups only look at the configured database; a table with the same name
+  in another database on the same server could be picked up before.
+- A failed read no longer leaves the player with data that cannot be changed,
+  toggling a setting afterwards threw an error.
+- Resetting a player who has no stored data reports it instead of claiming the
+  reset succeeded.
+- New players get the join-notification and auto-claim defaults currently set in
+  config.yml instead of the ones from when the table was created.
+
+Fixed
+- ReminderReceiveEvent can be cancelled again; it was fired a tick late, after
+  the cancellation had already been checked.
+- Players who leave while their data is loading are no longer kept in memory and
+  no longer receive auto-claims while offline.
+- Auto-claim no longer fails when a claim is cancelled through
+  PlayerPreClaimRewardEvent or the player is unavailable.
+- Opening the menu, settings, toggling or claiming right after joining shows the
+  loading message instead of an error.
+- The rewards menu opens on the player's thread on Folia.
+- Menus no longer share item instances, so names and lore cannot leak between
+  players on Folia and configured enchantments are no longer stripped.
+- Pending saves are finished and the database pool is closed on shutdown, so a
+  reward claimed right before a restart stays claimed.
+- PlaceholderAPI placeholders survive /papi reload and no longer error without a
+  player.
+
+DailyRewards 2.13.0
+
+Fixed
+- Menu clicks now use raw slots, so clicking your own inventory can no longer claim
+  rewards or open the settings menu.
+- Clicks are cancelled before the empty-slot check and drags into the menu are
+  blocked, so items can no longer be moved into (and lost inside) a menu.
+- NullPointerException on quit when a player disconnected before their data
+  finished loading.
+- [player] reward actions no longer pass a leading slash, so they actually execute.
+- Rewards can no longer be claimed twice by rapidly clicking; the cooldown is
+  applied before the reward actions run instead of after.
+- Cancelling AutoClaimEvent now actually prevents the auto-claim.
+- /reward claim <type> <player> now requires dailyreward.claim.others. Claiming
+  for yourself is unchanged.
+- Join notifications and auto-claim no longer touch the Bukkit API from an async
+  thread, fixing sound playback and Folia support.
+- Auto-claim entries are released on quit; they were kept forever and leaked the
+  player object.
+- join-auto-claim-delay is respected again; auto-claim was reusing
+  join-notification-delay.
+- The update notification for operators is registered again and no longer fires
+  before the version lookup has finished.
+- Missing or malformed stored values no longer throw while joining or opening a
+  menu. Cooldowns fall back to "not claimable", and failed database reads are
+  logged instead of being swallowed.
+- /reward import works on a server with no userdata folder, skips files that are
+  not player data, and runs off the main thread instead of freezing the server
+  while it waits.
+- The join-notification setting shows its own name instead of the auto-claim one.
+- Title and subtitle are only sent when the reward defines them.
+- Spam-clicking a reward no longer piles up menu refresh tasks. Every reopen used
+  to leave the previous tasks running; each menu now has a single refresh task
+  that stops as soon as that menu is closed or replaced.
+- Reward items are filled in when the menu opens instead of one tick later.
+- /reward reset works for offline players and reports an unknown reward type;
+  both used to fail without any response.
+- Errors in background tasks (loading and saving player data, resets, imports)
+  are logged instead of disappearing, and data file errors name the file.
+- Reloading the plugin while players are online no longer breaks loading of
+  player data; online players are loaded once the plugin has started.
+- Join notifications and the auto-claim failure message no longer crash on
+  1.13-1.15; they used a hover API that only exists from 1.16.
+- mysql-properties from config.yml are now passed to the database driver; they
+  were never applied before.
+- On servers with a Turkish system locale the daily reward is stored under the
+  correct name. With MySQL its cooldown was never saved, so it could be claimed
+  again after every rejoin, and dailyreward.daily.premium never matched.
+  Existing flat-file data is moved over on join.
+- A reward line that fails (e.g. an invalid firework type or color) is logged and
+  skipped instead of cancelling the rest of the reward. Firework colors work with
+  or without braces, and invalid hex colors like <#gggggg> are left as text
+  instead of throwing.
+- The back button in the settings menu uses settings-back-position; it was
+  reacting to settings-position instead.
+- Tab completion for /reward claim suggests reward types first and player names
+  second; it was off by one argument.
+- The missing-permission message for the auto-claim setting shows the permission
+  instead of a literal %permission%.
+- Custom language files that are not bundled with the plugin can be used, and a
+  misspelled language falls back to English with a warning instead of preventing
+  the plugin from enabling.
+- The settings slot in the reward menu does nothing when
+  settings-enabled-in-menu is false.
+- No longer depends on commons-lang 2, which the Spigot API stopped providing.
+
+Removed
+- The [bossbar] reward action, which never did anything. Lines using it are now
+  reported as an invalid reward action.
+
+
+Known issues (not addressed yet)
+
+- Join-notification and auto-claim timers iterate every online player instead of
+  only the pending ones.
+- Database access builds SQL by string concatenation and runs on a single thread.
+- The connection pool and cached player files are never released, leaking across
+  reloads.
+- Colorized text is re-parsed on every menu refresh.
+- Sounds use Sound.valueOf, which breaks between 1.8-1.12 and 1.13+.
+- Missing or invalid config values throw instead of falling back to defaults.
+- dailyreward.admin does not grant access to subcommands.
+- AuthMe is missing from plugin.yml softdepend.
+- User data is a plain HashMap read from the main thread and written from the
+  database thread.

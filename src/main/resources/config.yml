@@ -29,6 +29,10 @@ config:
 
   # What type of database do you want to use?
   # Valid values: SQLITE, MYSQL, MARIADB, POSTGRESQL
+  # SQLITE stores the data as files in the userdata folder.
+  # The MariaDB and PostgreSQL drivers are downloaded from Maven Central into the
+  # libs folder on first start (the server only ships the MySQL driver).
+  # mysql-* settings below are used for every SQL backend (PostgreSQL usually runs on port 5432).
   backend: SQLITE
   mysql-ip: 127.0.0.1
   mysql-port: 3306
