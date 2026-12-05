@@ -9,11 +9,6 @@
 lang:
   prefix: "&e[&6&lDailyRewards&e]"
   unknown-command: "%prefix% &4Unknown command, use /rw help to list all available commands"
-  auto-claim-notification:
-    - " "
-    - "&a ✔ &f%rewards% odměn bylo úspěšně automaticky vybráno!"
-    - " "
-  unclaimed-rewards-notification-hover-text: "&2Klikněte pro získání odměn!"
   reward-reset: "&e%prefix% &fOdměna typu %type% byla resetována pro hráče %player%"
   unavailable-player: "%prefix% &cHráč není dostupný!"
   unavailable-setting: "%prefix% &cToto nastavení neexistuje!"

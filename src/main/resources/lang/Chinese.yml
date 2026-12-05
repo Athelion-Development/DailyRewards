@@ -9,11 +9,6 @@
 lang:
   prefix: "&e[&6&lDailyRewards&e]"
   unknown-command: "%prefix% &4Unknown command, use /rw help to list all available commands"
-  auto-claim-notification:
-    - " "
-    - "&a ✔ &f%rewards% 礼包已自动领取！"
-    - " "
-  unclaimed-rewards-notification-hover-text: "&2点击领取礼包！"
   reward-reset: "&e%prefix% &f您已重置玩家 &e%player% 的 &e%type%&f 礼包。"
   unavailable-player: "%prefix% &c该玩家不存在！"
   unavailable-setting: "%prefix% &c该设置项不存在！"

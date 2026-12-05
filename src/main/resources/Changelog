@@ -1,3 +1,47 @@
+DailyRewards 2.15.0
+
+Added
+- Reward lines are checked when the plugin starts and on /reward reload. Lines
+  that would be skipped (unknown action, missing "]", empty line) are reported
+  in the console with the config key they come from.
+- A head item can also be given as a textures.minecraft.net URL.
+
+Changed
+- Heads from base64 textures are built with XSkull (XSeries) instead of
+  SkullCreator, which is no longer bundled.
+- The join notification and the %dailyrewards_available% placeholder only count
+  rewards the player has the permission for.
+- Players in a disabled world do not get the join notification, as config.yml
+  always said (bypass: dailyreward.disabledworlds.bypass).
+- /reward without arguments shows the command list instead of nothing.
+- Tab completion suggests nothing for subcommands the sender may not run and
+  leaves out players the sender cannot see.
+- The unused messages auto-claim-notification and
+  unclaimed-rewards-notification-hover-text are gone from the language files.
+- The JetBrains annotations are no longer shipped in the jar.
+
+Fixed
+- Custom keys in mysql-properties (useSSL, allowPublicKeyRetrieval, ...) were
+  deleted by the config updater on every start and never reached the driver.
+- A base64 head item made the whole config fail to load on 1.21.9 and newer. A
+  texture that cannot be applied now falls back to a plain head with a warning.
+- AutoClaimEvent and ReminderReceiveEvent can be listened to; registering a
+  listener for them threw because they had no static getHandlerList().
+- /reward help works on 1.8-1.11, [actionbar] works on 1.8. An API missing on
+  the running version no longer skips the rest of a reward.
+- /reward claim <type> <player> runs on the thread owning the target player on
+  Folia.
+- A reward line with a missing "]" threw in the middle of a claim, after the
+  cooldown was applied, so the player got nothing. Such lines are skipped.
+- A cooldown that could not be saved is retried twice and reported as an error
+  if it still fails; it used to be logged as a warning and forgotten, leaving
+  the reward claimable again after a rejoin.
+- A negative or non-numeric settings-position, settings-back-position,
+  join-notification-position or auto-claim-rewards-position kept the menu from
+  opening instead of being ignored.
+- Player data is safe to read while the storage thread writes to it.
+
+
 DailyRewards 2.14.0
 
 Added

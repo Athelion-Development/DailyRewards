@@ -1,12 +1,11 @@
 package eu.athelion.dailyrewards.manager.reward;
 
+import com.cryptomorin.xseries.messages.ActionBar;
 import com.google.common.base.Splitter;
 import eu.athelion.dailyrewards.DailyRewardsPlugin;
 import eu.athelion.dailyrewards.util.PlayerUtil;
 import eu.athelion.dailyrewards.util.TextUtil;
 import eu.athelion.dailyrewards.util.builder.CustomFireworkBuilder;
-import net.md_5.bungee.api.ChatMessageType;
-import net.md_5.bungee.api.chat.TextComponent;
 import org.bukkit.entity.Player;
 
 import java.util.*;
@@ -68,7 +67,9 @@ public class ActionsExecutor {
                         TextUtil.sendListToPlayer(player, Splitter.on("|").splitToList(coloredLine));
                         break;
                     case ACTIONBAR:
-                        player.spigot().sendMessage(ChatMessageType.ACTION_BAR, TextComponent.fromLegacyText(coloredLine));
+                        // Player.Spigot#sendMessage(ChatMessageType, ...) only exists
+                        // from 1.9, XSeries sends the packet itself on 1.8.
+                        ActionBar.sendActionBar(player, coloredLine);
                         break;
                     case TITLE:
                         titleText[0] = coloredLine;
@@ -85,7 +86,10 @@ public class ActionsExecutor {
                                 .launch(player.getLocation());
                         break;
                 }
-            } catch (Exception exception) {
+            } catch (Exception | LinkageError exception) {
+                // LinkageError: an API missing on this server version (NoSuchMethodError
+                // and friends), which is not an Exception and used to skip everything
+                // after the failing line, including the claim sound and announcement.
                 DailyRewardsPlugin.get().getLogger().log(Level.WARNING, String.format(
                         "Failed to run reward action '[%s] %s' of the %s reward for %s",
                         action.getActionType().name().toLowerCase(Locale.ENGLISH), action.getStatement(),

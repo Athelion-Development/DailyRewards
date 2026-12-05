@@ -87,8 +87,8 @@ config:
   # on the server to be able to obtain rewards
   # Set to 0 to disable it.
   first-time-join-required-play-time: 100
-  # Players won't be able to claim & open rewards
-  # also won't receive notification
+  # Players in these worlds cannot claim rewards and do not get
+  # the join notification (bypass: dailyreward.disabledworlds.bypass)
   disabled-worlds:
     - "disabledworld1"
     - "disabledworld2"

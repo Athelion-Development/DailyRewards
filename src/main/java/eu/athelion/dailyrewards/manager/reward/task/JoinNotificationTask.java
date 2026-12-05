@@ -16,6 +16,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.scheduler.BukkitRunnable;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -75,6 +76,15 @@ public class JoinNotificationTask implements Task {
     private void sendNotification(final User user) {
         final Player player = user.getPlayer();
         if (!player.isOnline()) {
+            return;
+        }
+
+        // config.yml says players in disabled worlds get no notification; they
+        // could not claim there anyway.
+        final List<String> disabledWorlds = Config.DISABLED_WORLDS.asReplacedList();
+        if (disabledWorlds != null
+                && !PermissionUtil.hasPermission(player, PermissionUtil.Permission.DISABLED_WORLDS_BYPASS)
+                && disabledWorlds.stream().anyMatch(world -> world.equalsIgnoreCase(player.getWorld().getName()))) {
             return;
         }
 

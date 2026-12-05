@@ -1,10 +1,12 @@
 package eu.athelion.dailyrewards.commandmanager;
 
 import eu.athelion.dailyrewards.configuration.file.Lang;
+import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.command.TabExecutor;
+import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.jetbrains.annotations.NotNull;
 
@@ -62,6 +64,12 @@ public abstract class MainCommand implements TabExecutor {
             return null;
         }
 
+        // Nothing to suggest for a subcommand the sender may not run; /reward reset
+        // used to list the online players to everyone.
+        if (subCommand.getPermission() != null && !sender.hasPermission(subCommand.getPermission())) {
+            return Collections.emptyList();
+        }
+
         List<String> subCommandTB = subCommand.getTabCompletion(sender, args.length - 2, args);
 
         return getMatchingStrings(subCommandTB, args[args.length - 1], argumentMatcher);
@@ -88,6 +96,18 @@ public abstract class MainCommand implements TabExecutor {
         cmd.setExecutor(this);
         cmd.setTabCompleter(this);
         cmd.setPermissionMessage(noPermMessage.asColoredString());
+    }
+
+    /**
+     * Names of the online players the sender is able to see, so tab completion
+     * does not give away vanished players.
+     */
+    public static List<String> visiblePlayerNames(CommandSender sender) {
+        final Player viewer = sender instanceof Player ? (Player) sender : null;
+        return Bukkit.getOnlinePlayers().stream()
+                .filter(player -> viewer == null || viewer.canSee(player))
+                .map(Player::getName)
+                .collect(Collectors.toList());
     }
 
     protected abstract void registerSubCommands();

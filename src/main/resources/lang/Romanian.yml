@@ -9,11 +9,6 @@
 lang:
   prefix: "&e[&6&lDailyRewards&e]"
   unknown-command: "%prefix% &4Unknown command, use /rw help to list all available commands"
-  auto-claim-notification:
-    - " "
-    - "&a ✔ &f%rewards% recompensă/recompense a fost auto-pretinsă cu succes!"
-    - " "
-  unclaimed-rewards-notification-hover-text: "&2Click pentru a obține recompensele!"
   reward-reset: "&e%prefix% &fAi resetat &e%type%&f recompensele unui jucător &e%player%"
   unavailable-player: "%prefix% &cJucătorul nu este disponibil!"
   unavailable-setting: "%prefix% &cAceastă setare nu există!"

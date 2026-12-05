@@ -306,32 +306,84 @@ public class TextUtil {
         list.forEach(player::sendMessage);
     }
 
+    /**
+     * Lines that cannot be parsed are left out. They are reported once when the
+     * rewards are loaded, see {@link #validateActions(String, List)}, instead of on
+     * every claim.
+     */
     public static List<RewardAction> findAndReturnActions(List<String> actions) {
         final List<RewardAction> actionList = new ArrayList<>();
+        if (actions == null) return actionList;
+
         for (String line : actions) {
-            String action;
-            String statement;
-
-            if (line.startsWith("[")) {
-                int startIndex = line.indexOf("[") + 1;
-                int endIndex = line.indexOf("]");
-                action = line.substring(startIndex, endIndex);
-                statement = line.replace("[" + action + "]", "").trim();
-            } else {
-                action = "CONSOLE";
-                statement = line.trim();
-            }
-
-            try {
-                actionList.add(RewardAction.builder()
-                        .setActionType(ActionType.valueOf(action.toUpperCase(Locale.ENGLISH)))
-                        .setExecutedCommand(statement)
-                        .build());
-            } catch (IllegalArgumentException ex) {
-                DailyRewardsPlugin.get().getLogger().info(action + " is invalid reward action!");
-            }
+            final RewardAction action = parseAction(line, null);
+            if (action != null) actionList.add(action);
         }
         return actionList;
+    }
+
+    /**
+     * Reports the reward lines that would be skipped on a claim. A missing "]" used
+     * to throw in the middle of a claim, after the cooldown had been applied, so a
+     * typo in the config cost players the reward.
+     *
+     * @param configKey the key the lines come from, e.g. daily-rewards
+     */
+    public static void validateActions(String configKey, List<String> actions) {
+        if (actions == null) {
+            DailyRewardsPlugin.get().getLogger().warning(configKey + " must be a list of reward actions, players would receive nothing.");
+            return;
+        }
+
+        for (String line : actions) {
+            final String[] problem = new String[1];
+            parseAction(line, problem);
+            if (problem[0] != null) {
+                DailyRewardsPlugin.get().getLogger().warning(String.format(
+                        "%s: '%s' is skipped, %s.", configKey, line, problem[0]));
+            }
+        }
+    }
+
+    /**
+     * [action] statement, or just a statement that is run as a console command.
+     *
+     * @param problem when not null, its first element is set to the reason the line
+     *                was rejected
+     * @return null when the line cannot be parsed
+     */
+    private static RewardAction parseAction(String line, String[] problem) {
+        final String trimmed = line == null ? "" : line.trim();
+        String action = "CONSOLE";
+        String statement = trimmed;
+
+        if (trimmed.isEmpty()) {
+            if (problem != null) problem[0] = "the line is empty";
+            return null;
+        }
+
+        if (trimmed.startsWith("[")) {
+            final int endIndex = trimmed.indexOf(']');
+            if (endIndex == -1) {
+                if (problem != null) problem[0] = "the action is missing its closing ]";
+                return null;
+            }
+            action = trimmed.substring(1, endIndex).trim();
+            statement = trimmed.substring(endIndex + 1).trim();
+        }
+
+        final ActionType actionType;
+        try {
+            actionType = ActionType.valueOf(action.toUpperCase(Locale.ENGLISH));
+        } catch (IllegalArgumentException ex) {
+            if (problem != null) problem[0] = "'" + action + "' is not a reward action";
+            return null;
+        }
+
+        return RewardAction.builder()
+                .setActionType(actionType)
+                .setExecutedCommand(statement)
+                .build();
     }
 
     public static Set<String> getPlaceholders(String message, String symbol) {

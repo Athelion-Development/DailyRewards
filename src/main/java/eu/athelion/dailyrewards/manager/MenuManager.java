@@ -68,8 +68,8 @@ public class MenuManager implements Listener {
                     inventory.setItem(i, backgroundItem);
             }
 
-            if (Config.SETTINGS_ENABLED_IN_MENU.asBoolean() && Config.SETTINGS_POSITION.asInt() < Config.MENU_SIZE.asInt())
-                inventory.setItem(Config.SETTINGS_POSITION.asInt(), ItemBuilder.from(Config.SETTINGS_ITEM.asAnItem()).setName(Lang.SETTINGS_DISPLAY_NAME.asColoredString(player)).build());
+            if (Config.SETTINGS_ENABLED_IN_MENU.asBoolean())
+                setItemSafely(inventory, Config.SETTINGS_POSITION.asSlot(inventory.getSize()), ItemBuilder.from(Config.SETTINGS_ITEM.asAnItem()).setName(Lang.SETTINGS_DISPLAY_NAME.asColoredString(player)).build());
 
             final List<Runnable> slotUpdates = new ArrayList<>();
             for (Reward reward : DailyRewardsPlugin.getRewardManager().getRewards()) {
@@ -173,12 +173,12 @@ public class MenuManager implements Listener {
                 settings.setItem(i, backgroundItem);
         }
 
-        setItemSafely(settings, Config.SETTINGS_BACK_POSITION.asInt(), ItemBuilder.from(Config.SETTINGS_BACK_ITEM.asAnItem())
+        setItemSafely(settings, Config.SETTINGS_BACK_POSITION.asSlot(settings.getSize()), ItemBuilder.from(Config.SETTINGS_BACK_ITEM.asAnItem())
                 .setItemFlags(ItemFlag.values())
                 .setName(Lang.BACK.asColoredString(player))
                 .build());
 
-        setItemSafely(settings, Config.JOIN_NOTIFICATION_POSITION.asInt(), ItemBuilder.from(
+        setItemSafely(settings, Config.JOIN_NOTIFICATION_POSITION.asSlot(settings.getSize()), ItemBuilder.from(
                         PermissionUtil.hasPermission(player, PermissionUtil.Permission.JOIN_NOTIFICATION_SETTING)
                                 ? (user.hasSettingEnabled(Setting.JOIN_NOTIFICATION) ? Config.SETTINGS_JOIN_NOTIFICATION_ENABLED_ITEM.asAnItem() : Config.SETTINGS_JOIN_NOTIFICATION_DISABLED_ITEM.asAnItem())
                                 : new ItemStack(Material.BARRIER))
@@ -200,7 +200,7 @@ public class MenuManager implements Listener {
                 ).build()
         );
 
-        setItemSafely(settings, Config.AUTO_CLAIM_REWARDS_POSITION.asInt(), ItemBuilder.from(
+        setItemSafely(settings, Config.AUTO_CLAIM_REWARDS_POSITION.asSlot(settings.getSize()), ItemBuilder.from(
                         PermissionUtil.hasPermission(player, PermissionUtil.Permission.AUTO_CLAIM_SETTING)
                                 ? (user.hasSettingEnabled(Setting.AUTO_CLAIM) ? Config.SETTINGS_AUTO_CLAIM_ENABLED_ITEM.asAnItem() : Config.SETTINGS_AUTO_CLAIM_DISABLED_ITEM.asAnItem())
                                 : new ItemStack(Material.BARRIER))
@@ -243,7 +243,7 @@ public class MenuManager implements Listener {
             new ClaimAction(player).preCheck(player, RewardType.WEEKLY);
         } else if (Config.MONTHLY_POSITIONS.asIntegerList().contains(slot)) {
             new ClaimAction(player).preCheck(player, RewardType.MONTHLY);
-        } else if (slot == Config.SETTINGS_POSITION.asInt() && Config.SETTINGS_ENABLED_IN_MENU.asBoolean()) {
+        } else if (slot == Config.SETTINGS_POSITION.asSlot(event.getView().getTopInventory().getSize()) && Config.SETTINGS_ENABLED_IN_MENU.asBoolean()) {
             DailyRewardsPlugin.getMenuManager().openSettings(player);
         }
     }
@@ -272,7 +272,7 @@ public class MenuManager implements Listener {
         final Player player = user.getPlayer();
 
         int slot = event.getRawSlot();
-        if (slot == Config.JOIN_NOTIFICATION_POSITION.asInt()) {
+        if (slot == Config.JOIN_NOTIFICATION_POSITION.asSlot(event.getView().getTopInventory().getSize())) {
             if (!PermissionUtil.hasPermission(player, PermissionUtil.Permission.JOIN_NOTIFICATION_SETTING)) {
                 player.sendMessage(Lang.INSUFFICIENT_PERMISSION.asColoredString(player)
                         .replace("%permission%", PermissionUtil.Permission.JOIN_NOTIFICATION_SETTING.get()));
@@ -282,7 +282,7 @@ public class MenuManager implements Listener {
             user.toggleSetting(Setting.JOIN_NOTIFICATION, !user.hasSettingEnabled(Setting.JOIN_NOTIFICATION));
 
             DailyRewardsPlugin.getMenuManager().openSettings(user.getPlayer());
-        } else if (slot == Config.AUTO_CLAIM_REWARDS_POSITION.asInt()) {
+        } else if (slot == Config.AUTO_CLAIM_REWARDS_POSITION.asSlot(event.getView().getTopInventory().getSize())) {
             if (!PermissionUtil.hasPermission(player, PermissionUtil.Permission.AUTO_CLAIM_SETTING)) {
                 player.sendMessage(Lang.INSUFFICIENT_PERMISSION.asColoredString(player)
                         .replace("%permission%", PermissionUtil.Permission.AUTO_CLAIM_SETTING.get()));
@@ -292,7 +292,7 @@ public class MenuManager implements Listener {
             user.toggleSetting(Setting.AUTO_CLAIM, !user.hasSettingEnabled(Setting.AUTO_CLAIM));
 
             DailyRewardsPlugin.getMenuManager().openSettings(user.getPlayer());
-        } else if (slot == Config.SETTINGS_BACK_POSITION.asInt()) {
+        } else if (slot == Config.SETTINGS_BACK_POSITION.asSlot(event.getView().getTopInventory().getSize())) {
             DailyRewardsPlugin.getMenuManager().openRewardsMenu(user.getPlayer(), false);
         }
     }

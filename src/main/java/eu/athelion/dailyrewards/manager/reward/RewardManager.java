@@ -5,6 +5,7 @@ import eu.athelion.dailyrewards.configuration.file.Config;
 import eu.athelion.dailyrewards.configuration.file.Lang;
 import eu.athelion.dailyrewards.manager.reward.action.AutoClaimAction;
 import eu.athelion.dailyrewards.user.User;
+import eu.athelion.dailyrewards.util.TextUtil;
 import org.bukkit.Bukkit;
 
 import java.util.HashSet;
@@ -108,6 +109,13 @@ public class RewardManager {
                     Lang.MONTHLY_UNAVAILABLE_PREMIUM_LORE,
                     Config.MONTHLY_REWARDS,
                     Config.MONTHLY_PREMIUM_REWARDS));
+
+        // Runs on enable and on every reload, so a typo is reported to whoever
+        // made it instead of surfacing when a player claims.
+        for (Reward reward : rewards) {
+            TextUtil.validateActions(reward.getName() + "-rewards", reward.getDefaultRewards());
+            TextUtil.validateActions(reward.getName() + "-premium-rewards", reward.getPremiumRewards());
+        }
     }
 
     public Optional<Reward> getRewardByType(RewardType rewardType) {

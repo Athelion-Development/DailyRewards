@@ -9,11 +9,6 @@
 lang:
   prefix: "&e[&6&lDailyRewards&e]"
   unknown-command: "%prefix% &4Unknown command, use /rw help to list all available commands"
-  auto-claim-notification:
-    - " "
-    - "&a ✔ &f%rewards% palkintoa on onnistuneesti haettu automaattisesti!"
-    - " "
-  unclaimed-rewards-notification-hover-text: "&2Napsauta saadaksesi palkinnot!"
   reward-reset: "&e%prefix% &fOlet nollannut pelaajan &e%player%&f &e%type%&f palkinnot"
   unavailable-player: "%prefix% &cPelaaja ei ole saatavilla!"
   unavailable-setting: "%prefix% &cTätä asetusta ei ole olemassa!"

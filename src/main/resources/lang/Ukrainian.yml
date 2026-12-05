@@ -10,11 +10,6 @@ lang:
   prefix: '&e[&6&lDailyRewards&e]'
   unknown-command: '%prefix% &4Невідома команда, використовуйте /rw help для списку
     всіх доступних команд'
-  auto-claim-notification:
-    - ' '
-    - '&a ✔ &f%rewards% нагорода(и) була успішно отримана автоматично!'
-    - ' '
-  unclaimed-rewards-notification-hover-text: '&2Натисніть, щоб отримати нагороди!'
   reward-reset: '&e%prefix% &fВи скинули &e%type%&f нагороду гравця &e%player%'
   unavailable-player: '%prefix% &cГравець недоступний!'
   unavailable-setting: '%prefix% &cЦього налаштування не існує!'
