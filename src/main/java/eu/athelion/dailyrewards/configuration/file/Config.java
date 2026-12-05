@@ -334,6 +334,17 @@ public enum Config {
     }
 
     /**
+     * The configured slot, or -1 when it is not a number or lies outside an
+     * inventory of the given size. Reload warns that such a slot is ignored, so
+     * using it must not throw: a negative or misspelled position used to keep the
+     * menu from opening.
+     */
+    public int asSlot(int inventorySize) {
+        final Integer slot = parseInteger(asString());
+        return slot != null && slot >= 0 && slot < inventorySize ? slot : -1;
+    }
+
+    /**
      * Entries that are not numbers are skipped, reload already warned about them.
      */
     public List<Integer> asIntegerList() {

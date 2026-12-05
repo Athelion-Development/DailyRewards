@@ -186,6 +186,10 @@
             <groupId>com.zaxxer</groupId>
             <artifactId>HikariCP</artifactId>
             <version>4.0.3</version>
+            <!-- Brings slf4j-api into the jar, on purpose not relocated: servers that
+                 ship slf4j load their own copy first (so the pool logs to the server
+                 log), the bundled one is only the fallback for old servers without it.
+                 Relocated, the pool would log nowhere on every server. -->
             <scope>compile</scope>
         </dependency>
         <dependency>
@@ -222,7 +226,8 @@
             <groupId>org.jetbrains</groupId>
             <artifactId>annotations</artifactId>
             <version>24.1.0</version>
-            <scope>compile</scope>
+            <!-- Only read by the compiler and the IDE, no need to ship them. -->
+            <scope>provided</scope>
         </dependency>
         <dependency>
             <groupId>fr.xephi</groupId>

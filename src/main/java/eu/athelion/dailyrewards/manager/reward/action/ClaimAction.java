@@ -106,6 +106,12 @@ public class ClaimAction implements RewardAction<RewardType> {
                 return ClaimActionResponse.UNKNOWN;
             }
 
+            // Parsed before the cooldown is applied: anything going wrong with the
+            // configured lines must not leave the player on cooldown empty-handed.
+            // After the event, listeners may have changed the lines.
+            final List<eu.athelion.dailyrewards.manager.reward.RewardAction> parsedActions =
+                    TextUtil.findAndReturnActions(rewardActions);
+
             // Claim the reward before running any action, so a second click that
             // lands while the actions are still executing is rejected.
             CooldownManager.setCooldown(user, reward);
@@ -119,7 +125,7 @@ public class ClaimAction implements RewardAction<RewardType> {
                 ActionsExecutor.executeActions(
                         player,
                         reward.getName(),
-                        TextUtil.findAndReturnActions(rewardActions)
+                        parsedActions
                 );
             }
 

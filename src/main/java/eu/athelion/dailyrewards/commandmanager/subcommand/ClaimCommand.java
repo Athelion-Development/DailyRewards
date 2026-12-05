@@ -1,6 +1,7 @@
 package eu.athelion.dailyrewards.commandmanager.subcommand;
 
 import eu.athelion.dailyrewards.DailyRewardsPlugin;
+import eu.athelion.dailyrewards.commandmanager.MainCommand;
 import eu.athelion.dailyrewards.commandmanager.SubCommand;
 import eu.athelion.dailyrewards.configuration.file.Lang;
 import eu.athelion.dailyrewards.manager.reward.Reward;
@@ -43,7 +44,7 @@ public class ClaimCommand implements SubCommand {
         // index counts from the first argument after "claim"; args still contains it.
         if (index == 0)             return DailyRewardsPlugin.getRewardManager().getRewards().stream().map(Reward::getName).collect(Collectors.toList());
         else if (index == 1)        return PermissionUtil.hasPermission(sender, PermissionUtil.Permission.CLAIM_FOR_OTHERS)
-                ? DailyRewardsPlugin.get().getServer().getOnlinePlayers().stream().map(Player::getName).collect(Collectors.toList())
+                ? MainCommand.visiblePlayerNames(sender)
                 : Collections.emptyList();
         else                        return Collections.emptyList();
     }

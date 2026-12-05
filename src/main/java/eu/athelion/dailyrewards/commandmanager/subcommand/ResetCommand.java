@@ -1,14 +1,13 @@
 package eu.athelion.dailyrewards.commandmanager.subcommand;
 
 import eu.athelion.dailyrewards.DailyRewardsPlugin;
+import eu.athelion.dailyrewards.commandmanager.MainCommand;
 import eu.athelion.dailyrewards.commandmanager.SubCommand;
 import eu.athelion.dailyrewards.configuration.file.Lang;
 import eu.athelion.dailyrewards.manager.reward.Reward;
 import eu.athelion.dailyrewards.manager.reward.action.ResetAction;
 import eu.athelion.dailyrewards.util.PermissionUtil;
-import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
-import org.bukkit.entity.HumanEntity;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -38,7 +37,7 @@ public class ResetCommand implements SubCommand {
     @Override
     public List<String> getTabCompletion(CommandSender sender, int index, String[] args) {
         switch (index){
-            case 0: return Bukkit.getOnlinePlayers().stream().map(HumanEntity::getName).collect(Collectors.toList());
+            case 0: return MainCommand.visiblePlayerNames(sender);
             case 1: return Stream.concat(DailyRewardsPlugin.getRewardManager().getRewards().stream().map(Reward::getName), Stream.of("all"))
                     .collect(Collectors.toList());
 

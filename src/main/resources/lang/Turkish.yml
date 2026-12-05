@@ -9,11 +9,6 @@
 lang:
   prefix: "&e[&6&lDailyRewards&e]"
   unknown-command: "%prefix% &4Unknown command, use /rw help to list all available commands"
-  auto-claim-notification:
-    - " "
-    - "&a ✔ &f%rewards% ödül(ler) otomatik olarak başarıyla alındı!"
-    - " "
-  unclaimed-rewards-notification-hover-text: "&2Ödülleri almak için tıklayın!"
   reward-reset: "&e%prefix% &fOyuncunun &e%type%&f ödülünü sıfırladınız: &e%player%"
   unavailable-player: "%prefix% &cOyuncu mevcut değil!"
   unavailable-setting: "%prefix% &cBu ayar mevcut değil!"

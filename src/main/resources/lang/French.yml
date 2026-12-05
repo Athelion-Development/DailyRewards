@@ -9,11 +9,6 @@
 lang:
   prefix: "&e[&6&lDailyRewards&e]"
   unknown-command: "%prefix% &4Unknown command, use /rw help to list all available commands"
-  auto-claim-notification:
-    - " "
-    - "&a ✔ &f%rewards% récompense(s) a été(e) automatiquement réclamée avec succès !"
-    - " "
-  unclaimed-rewards-notification-hover-text: "&2Cliquez pour obtenir des récompenses !"
   reward-reset: "&e%prefix% &fVous avez réinitialisé la(s) récompense(s) &e%type%&f d'un joueur &e%player%"
   unavailable-player: "%prefix% &cLe joueur n'est pas disponible !"
   unavailable-setting: "%prefix% &cCe paramètre n'existe pas !"

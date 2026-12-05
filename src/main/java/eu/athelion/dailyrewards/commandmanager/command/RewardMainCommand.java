@@ -1,6 +1,7 @@
 package eu.athelion.dailyrewards.commandmanager.command;
 
 import eu.athelion.dailyrewards.commandmanager.MainCommand;
+import eu.athelion.dailyrewards.commandmanager.SubCommand;
 import eu.athelion.dailyrewards.commandmanager.argumentmatcher.StartingWithStringArgumentMatcher;
 import eu.athelion.dailyrewards.commandmanager.subcommand.*;
 import eu.athelion.dailyrewards.configuration.file.Lang;
@@ -24,6 +25,17 @@ public class RewardMainCommand extends MainCommand {
 
     @Override
     protected void perform(CommandSender sender) {
-        //TextUtil.sendListToPlayer(sender, Lang.HELP_MESSAGE.asReplacedList(Collections.emptyMap()));
+        // /reward on its own used to answer with nothing at all; show the command
+        // list, like /reward help.
+        final SubCommand help = subCommands.stream()
+                .filter(subCommand -> subCommand.getName().equalsIgnoreCase("help"))
+                .findAny().orElse(null);
+        if (help == null) return;
+
+        if (help.getPermission() == null || sender.hasPermission(help.getPermission())) {
+            help.perform(sender, new String[0]);
+        } else {
+            sender.sendMessage(noPermMessage.asColoredString().replace("%permission%", help.getPermission()));
+        }
     }
 }
