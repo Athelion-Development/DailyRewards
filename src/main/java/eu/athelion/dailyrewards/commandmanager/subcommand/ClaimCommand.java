@@ -77,17 +77,29 @@ public class ClaimCommand implements SubCommand {
             return;
         }
 
-        final ActionResponse response = new ClaimAction(sender)
-                .disableMenuOpening()
-                .preCheck(claimingPlayer, rewardType);
+        final Runnable claim = () -> {
+            final ActionResponse response = new ClaimAction(sender)
+                    .disableMenuOpening()
+                    .preCheck(claimingPlayer, rewardType);
 
-        // Every message of the claim goes to the claiming player, so whoever ran
-        // the command for someone else used to get no answer at all.
-        if (claimingPlayer != null && sender != claimingPlayer) {
-            final Lang message = ActionResponse.isProceeded(response) ? Lang.CLAIMED_FOR_OTHER : Lang.CLAIM_FOR_OTHER_FAILED;
-            sender.sendMessage(message.asColoredString()
-                    .replace("%player%", claimingPlayer.getName())
-                    .replace("%type%", rewardType.getPlaceholder()));
+            // Every message of the claim goes to the claiming player, so whoever ran
+            // the command for someone else used to get no answer at all.
+            if (claimingPlayer != null && sender != claimingPlayer) {
+                final Lang message = ActionResponse.isProceeded(response) ? Lang.CLAIMED_FOR_OTHER : Lang.CLAIM_FOR_OTHER_FAILED;
+                sender.sendMessage(message.asColoredString()
+                        .replace("%player%", claimingPlayer.getName())
+                        .replace("%type%", rewardType.getPlaceholder()));
+            }
+        };
+
+        // On Folia the command runs on the sender's thread (the global one for the
+        // console), but the claim touches the target: inventory, world, commands run
+        // as them, fireworks at their location. That has to happen on the thread
+        // owning the target. A player claiming for themselves is already there.
+        if (claimingPlayer != null && sender != claimingPlayer && DailyRewardsPlugin.getFoliaLib().isFolia()) {
+            DailyRewardsPlugin.get().runAtEntity(claimingPlayer, claim);
+        } else {
+            claim.run();
         }
     }
 }

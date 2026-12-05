@@ -6,7 +6,7 @@
 
     <groupId>eu.athelion</groupId>
     <artifactId>DailyReward</artifactId>
-    <version>2.14.0</version>
+    <version>2.15.0</version>
     <packaging>jar</packaging>
 
     <name>DailyReward</name>
@@ -48,10 +48,6 @@
                             <shadedPattern>eu.athelion.dailyrewards.shaded.configupdater</shadedPattern>
                         </relocation>
                         <relocation>
-                            <pattern>dev.dbassett</pattern>
-                            <shadedPattern>eu.athelion.dailyrewards.shaded.skullcreator</shadedPattern>
-                        </relocation>
-                        <relocation>
                             <pattern>io.github.g00fy2</pattern>
                             <shadedPattern>eu.athelion.dailyrewards.shaded.versioncompare</shadedPattern>
                         </relocation>
@@ -81,7 +77,6 @@
                                 <exclude>com/cryptomorin/xseries/XPotion*</exclude>
                                 <exclude>com/cryptomorin/xseries/XTag*</exclude>
                                 <exclude>com/cryptomorin/xseries/particles/**</exclude>
-                                <exclude>com/cryptomorin/xseries/messages/**</exclude>
                             </excludes>
                         </filter>
                     </filters>
@@ -138,10 +133,6 @@
         <repository>
             <id>jitpack</id>
             <url>https://jitpack.io</url>
-        </repository>
-        <repository>
-            <id>skullcreator-repo</id>
-            <url>https://github.com/deanveloper/SkullCreator/raw/mvn-repo/</url>
         </repository>
         <repository>
             <id>matteodev</id>
@@ -202,12 +193,6 @@
             <artifactId>api-itemsadder</artifactId>
             <version>3.6.3-beta-14</version>
             <scope>provided</scope>
-        </dependency>
-        <dependency>
-            <groupId>dev.dbassett</groupId>
-            <artifactId>skullcreator</artifactId>
-            <version>3.0.1</version>
-            <scope>compile</scope>
         </dependency>
         <dependency>
             <groupId>io.github.g00fy2</groupId>

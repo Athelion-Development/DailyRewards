@@ -12,6 +12,7 @@ import net.md_5.bungee.api.chat.ClickEvent;
 import net.md_5.bungee.api.chat.HoverEvent;
 import net.md_5.bungee.api.chat.TextComponent;
 import org.bukkit.command.CommandSender;
+import org.bukkit.entity.Player;
 
 import java.util.List;
 
@@ -78,7 +79,13 @@ public class HelpCommand implements SubCommand {
                 bc.setClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, subCommand.getSyntax()));
             }
 
-            sender.spigot().sendMessage(msg);
+            // CommandSender#spigot() only exists from 1.12, Player#spigot() on every
+            // version. Anything else (console) cannot click or hover anyway.
+            if (sender instanceof Player) {
+                ((Player) sender).spigot().sendMessage(msg);
+            } else {
+                sender.sendMessage(BaseComponent.toLegacyText(msg));
+            }
         }
 
         sender.sendMessage(TextUtil.colorize(Config.HELP_FOOTER.asString()));

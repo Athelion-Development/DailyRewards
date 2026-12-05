@@ -36,6 +36,13 @@ public class ReminderReceiveEvent extends Event implements Cancellable {
         return HANDLER_LIST;
     }
 
+    // Bukkit looks this method up when a listener is registered; without it other
+    // plugins could not listen to the event at all.
+    @NotNull
+    public static HandlerList getHandlerList() {
+        return HANDLER_LIST;
+    }
+
     @SuppressWarnings("unused")
     public Player getReceiver() {
         return receiver;

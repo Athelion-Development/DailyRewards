@@ -1,7 +1,8 @@
 package eu.athelion.dailyrewards.configuration.file;
 
 import com.cryptomorin.xseries.XMaterial;
-import dev.dbassett.skullcreator.SkullCreator;
+import com.cryptomorin.xseries.profiles.builder.XSkull;
+import com.cryptomorin.xseries.profiles.objects.Profileable;
 import eu.athelion.dailyrewards.DailyRewardsPlugin;
 import eu.athelion.dailyrewards.configuration.YamlFile;
 import eu.athelion.dailyrewards.hook.HookManager;
@@ -14,6 +15,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
 import java.util.*;
+import java.util.logging.Level;
 import java.util.stream.Collectors;
 
 public enum Config {
@@ -101,8 +103,12 @@ public enum Config {
     MONTHLY_PREMIUM_REWARDS,
     CHECK_FOR_FULL_INVENTORY;
 
+    // mysql-properties holds whatever driver properties the admin needs (useSSL,
+    // allowPublicKeyRetrieval, ...). The updater deleted all but the two bundled
+    // ones on every start, before the pool was even created.
     private static final YamlFile configYamlFile = new YamlFile("config.yml",
-            DailyRewardsPlugin.get().getDataFolder(), YamlFile.UpdateMethod.EVERYTIME);
+            DailyRewardsPlugin.get().getDataFolder(), YamlFile.UpdateMethod.EVERYTIME,
+            Collections.singletonList("config.mysql-properties"));
     private static final Map<String, String> strings = new HashMap<>();
     private static final Map<String, List<String>> lists = new HashMap<>();
     private static final Map<String, ItemStack> items = new HashMap<>();
@@ -211,7 +217,7 @@ public enum Config {
             }
 
             if (itemName.length() > 64) {
-                items.put(valueItemName, SkullCreator.itemFromBase64(itemName));
+                items.put(valueItemName, createHead(valueItemName, itemName));
             } else if (itemName.startsWith("CustomModel")) {
                 items.put(valueItemName, parseCustomModelItem(valueItemName, itemName));
             } else if (HookManager.getItemsAdderHook().isOn() && HookManager.getItemsAdderHook().hasItem(itemName)) {
@@ -222,6 +228,27 @@ public enum Config {
                 items.put(valueItemName, XMaterial.matchXMaterial(itemName.toUpperCase(Locale.ENGLISH)).orElse(XMaterial.STONE).parseItem());
             }
         });
+    }
+
+    /**
+     * A head from a base64 texture value (a textures.minecraft.net URL works too).
+     * XSkull follows the server internals across versions; SkullCreator, used here
+     * before, stopped working when GameProfile became a record and took the whole
+     * reload down with it. A texture that cannot be applied must never do that, so
+     * it falls back to a plain head.
+     */
+    private static ItemStack createHead(String configName, String texture) {
+        try {
+            final ItemStack head = XSkull.createItem().profile(Profileable.detect(texture.trim())).apply();
+            if (head != null) return head;
+        } catch (RuntimeException | LinkageError ex) {
+            // LinkageError: the server's profile classes changed in a way XSkull does not know yet.
+            DailyRewardsPlugin.get().getLogger().log(Level.WARNING,
+                    configKey(valueOf(configName)) + " has a head texture that could not be applied, using a plain head instead.", ex);
+        }
+
+        final ItemStack plainHead = XMaterial.PLAYER_HEAD.parseItem();
+        return plainHead != null ? plainHead : XMaterial.STONE.parseItem();
     }
 
     /**
