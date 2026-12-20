@@ -92,11 +92,16 @@ public class YamlFile {
 		return configuration;
 	}
 
-	public void reload() {
+	/**
+	 * @return false when the file could not be read; the values loaded before stay as they were
+	 */
+	public boolean reload() {
 		try {
 			configuration.load(file);
+			return true;
 		} catch (InvalidConfigurationException | IOException ex) {
-			ex.printStackTrace();
+			DailyRewardsPlugin.get().getLogger().log(Level.SEVERE, "Cannot load " + file, ex);
+			return false;
 		}
 	}
 

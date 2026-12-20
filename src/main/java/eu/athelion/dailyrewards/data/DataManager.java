@@ -7,7 +7,6 @@ import eu.athelion.dailyrewards.manager.reward.Reward;
 import eu.athelion.dailyrewards.manager.reward.RewardType;
 import eu.athelion.dailyrewards.user.User;
 import eu.athelion.dailyrewards.util.TextUtil;
-import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
@@ -147,9 +146,10 @@ public class DataManager {
 		DailyRewardsPlugin.get().runAsync(() -> {
 			initiatePlayer(player);
 			final Map<String, Object> result = getPlayerData(player);
-			if (DailyRewardsPlugin.getFoliaLib().isFolia()) {
-				DailyRewardsPlugin.getFoliaLib().getScheduler().runNextTick(wrappedTask -> callback.onQueryDone(result));
-			} else Bukkit.getScheduler().runTask(DailyRewardsPlugin.get(), () -> callback.onQueryDone(result));
+			// On the thread owning the player: the callback checks permissions, fires
+			// events about the player and queues the join tasks. On Folia the global
+			// region thread used here before is not that thread.
+			DailyRewardsPlugin.get().runAtEntity(player, () -> callback.onQueryDone(result));
 		});
 	}
 

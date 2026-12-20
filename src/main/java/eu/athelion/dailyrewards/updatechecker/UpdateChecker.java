@@ -6,6 +6,7 @@ import org.bukkit.Bukkit;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URL;
+import java.net.URLConnection;
 import java.util.Scanner;
 import java.util.function.Consumer;
 
@@ -19,12 +20,16 @@ public class UpdateChecker {
 	public void getVersion(final Consumer<String> consumer) {
 		final String link = String.format("https://api.spigotmc.org/legacy/update.php?resource=%d", this.RESOURCE_ID);
 		Runnable runnable = () -> {
-			try (final InputStream inputStream = new URL(link).openStream();
-				 final Scanner scanner = new Scanner(inputStream)) {
+			try {
+				// Without timeouts an unreachable spigotmc.org kept the thread waiting forever.
+				final URLConnection connection = new URL(link).openConnection();
+				connection.setConnectTimeout(5_000);
+				connection.setReadTimeout(5_000);
 
-				if (!scanner.hasNext()) return;
-				consumer.accept(scanner.next());
-
+				try (final InputStream inputStream = connection.getInputStream();
+					 final Scanner scanner = new Scanner(inputStream)) {
+					if (scanner.hasNext()) consumer.accept(scanner.next());
+				}
 			} catch (IOException exception) {
 				DailyRewardsPlugin.get()
 						.getLogger()

@@ -14,6 +14,10 @@ import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.logging.Level;
 import java.util.stream.Collectors;
@@ -109,44 +113,114 @@ public enum Config {
     private static final YamlFile configYamlFile = new YamlFile("config.yml",
             DailyRewardsPlugin.get().getDataFolder(), YamlFile.UpdateMethod.EVERYTIME,
             Collections.singletonList("config.mysql-properties"));
-    private static final Map<String, String> strings = new HashMap<>();
-    private static final Map<String, List<String>> lists = new HashMap<>();
-    private static final Map<String, ItemStack> items = new HashMap<>();
+    // Replaced as a whole on reload and never modified afterwards: the storage
+    // thread reads them while the main thread reloads, and values removed from
+    // config.yml must not survive from the previous load.
+    private static volatile Map<String, String> strings = new HashMap<>();
+    private static volatile Map<String, List<String>> lists = new HashMap<>();
+    private static volatile Map<String, ItemStack> items = new HashMap<>();
+
+    // Read with asInt()/asLong() all over the plugin, also in the middle of a
+    // claim and while loading a joining player.
+    private static final Config[] WHOLE_NUMBERS = {
+            JOIN_NOTIFICATION_DELAY, JOIN_AUTO_CLAIM_DELAY, FIRST_TIME_JOIN_REQUIRED_PLAY_TIME,
+            DAILY_COOLDOWN, WEEKLY_COOLDOWN, MONTHLY_COOLDOWN,
+            MYSQL_POOL_SETTINGS_MAXIMUM_POOL_SIZE, MYSQL_POOL_SETTINGS_MINIMUM_IDLE,
+            MYSQL_POOL_SETTINGS_MAXIMUM_LIFETIME, MYSQL_POOL_SETTINGS_CONNECTION_TIMEOUT
+    };
 
     private String getName() {
         return this.name();
     }
 
-    public static void reload() {
-        configYamlFile.reload();
-        final YamlConfiguration configuration = configYamlFile.getConfiguration();
+    /**
+     * @return false when config.yml could not be read on a reload; the previous
+     *         configuration stays in use then
+     * @throws IllegalStateException when it cannot be read on startup. Running on
+     *         defaults instead would silently switch a MySQL server to file storage.
+     */
+    public static boolean reload() {
+        final boolean readable = configYamlFile.reload();
+        final ConfigurationSection configSection = readable
+                ? configYamlFile.getConfiguration().getConfigurationSection("config")
+                : null;
 
-        ConfigurationSection configSection = configuration.getConfigurationSection("config");
+        if (configSection == null) {
+            final String problem = readable
+                    ? "config.yml has no 'config' section"
+                    : "config.yml is not valid YAML (see the error above)";
+            if (strings.isEmpty()) {
+                throw new IllegalStateException(problem + ". Fix the file and restart the server.");
+            }
+            DailyRewardsPlugin.get().getLogger().severe(problem + ", the previous configuration stays in use.");
+            return false;
+        }
 
-        configSection
-                .getKeys(false)
-                .forEach(key -> {
-                    String editedKey = key.toUpperCase(Locale.ENGLISH).replace("-", "_");
-                    if (configSection.isList(key)) {
-                        lists.put(editedKey, configSection.getStringList(key));
-                    } else
-                        strings.put(editedKey, configSection.getString(key));
-                });
+        final Map<String, String> loadedStrings = new HashMap<>();
+        final Map<String, List<String>> loadedLists = new HashMap<>();
+        for (String key : configSection.getKeys(false)) {
+            String editedKey = key.toUpperCase(Locale.ENGLISH).replace("-", "_");
+            if (configSection.isList(key)) {
+                loadedLists.put(editedKey, configSection.getStringList(key));
+            } else
+                loadedStrings.put(editedKey, configSection.getString(key));
+        }
 
-        normalizeInventorySize(MENU_SIZE);
-        normalizeInventorySize(SETTINGS_MENU_SIZE);
-        loadItems();
+        normalizeWholeNumbers(loadedStrings);
+        normalizeInventorySize(loadedStrings, MENU_SIZE);
+        normalizeInventorySize(loadedStrings, SETTINGS_MENU_SIZE);
+
+        strings = loadedStrings;
+        lists = loadedLists;
+        items = loadItems(loadedStrings);
         warnAboutInvalidPositions();
 
         Lang.reload(LANGUAGE);
+        return true;
+    }
+
+    /**
+     * A number that is misspelled, negative or missing used to throw wherever it
+     * was read: an invalid cooldown failed every claim and kept joining players
+     * stuck on "loading". The value from the bundled config.yml is used instead.
+     */
+    private static void normalizeWholeNumbers(Map<String, String> loaded) {
+        ConfigurationSection defaults = null;
+
+        for (Config config : WHOLE_NUMBERS) {
+            final String raw = loaded.get(config.getName());
+            final Integer parsed = parseInteger(raw);
+            if (parsed != null && parsed >= 0) {
+                loaded.put(config.getName(), String.valueOf(parsed));
+                continue;
+            }
+
+            if (defaults == null) defaults = bundledDefaults();
+            final Integer bundled = defaults == null ? null : parseInteger(defaults.getString(configKey(config)));
+            final int fallback = bundled == null ? 0 : bundled;
+
+            DailyRewardsPlugin.get().getLogger().warning(String.format(
+                    "%s must be a whole number of 0 or more but is '%s', using %d.", configKey(config), raw, fallback));
+            loaded.put(config.getName(), String.valueOf(fallback));
+        }
+    }
+
+    private static ConfigurationSection bundledDefaults() {
+        try (InputStream in = DailyRewardsPlugin.get().getResource("config.yml")) {
+            if (in == null) return null;
+            return YamlConfiguration.loadConfiguration(new InputStreamReader(in, StandardCharsets.UTF_8))
+                    .getConfigurationSection("config");
+        } catch (IOException ex) {
+            return null;
+        }
     }
 
     /**
      * Inventories need 9 to 54 slots in steps of 9, anything else made opening the
      * menu throw. Rounds up to the next valid size.
      */
-    private static void normalizeInventorySize(Config config) {
-        final String raw = strings.get(config.getName());
+    private static void normalizeInventorySize(Map<String, String> loaded, Config config) {
+        final String raw = loaded.get(config.getName());
         int size;
         try {
             size = Integer.parseInt(raw.trim());
@@ -159,7 +233,7 @@ public enum Config {
 
         DailyRewardsPlugin.get().getLogger().warning(String.format(
                 "%s must be 9, 18, 27, 36, 45 or 54 but is '%s', using %d.", configKey(config), raw, normalized));
-        strings.put(config.getName(), String.valueOf(normalized));
+        loaded.put(config.getName(), String.valueOf(normalized));
     }
 
     /**
@@ -206,9 +280,10 @@ public enum Config {
         }
     }
 
-    private static void loadItems() {
+    private static Map<String, ItemStack> loadItems(Map<String, String> loaded) {
+        final Map<String, ItemStack> items = new HashMap<>();
         Arrays.stream(values()).map(Enum::name).filter(valueName -> valueName.endsWith("ITEM")).forEach(valueItemName -> {
-            String itemName = strings.get(valueItemName);
+            String itemName = loaded.get(valueItemName);
             if (itemName == null || itemName.trim().isEmpty()) {
                 DailyRewardsPlugin.get().getLogger().warning(valueItemName.toLowerCase(Locale.ENGLISH).replace('_', '-')
                         + " is not set, using stone instead.");
@@ -228,6 +303,7 @@ public enum Config {
                 items.put(valueItemName, XMaterial.matchXMaterial(itemName.toUpperCase(Locale.ENGLISH)).orElse(XMaterial.STONE).parseItem());
             }
         });
+        return items;
     }
 
     /**

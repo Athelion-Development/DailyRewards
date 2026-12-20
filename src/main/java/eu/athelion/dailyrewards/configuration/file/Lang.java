@@ -14,6 +14,8 @@ import org.bukkit.entity.Player;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.util.*;
 
 public enum Lang {
@@ -120,8 +122,9 @@ public enum Lang {
 	MONTHLY_UNAVAILABLE_PREMIUM_LORE,
 	FULL_INVENTORY_MESSAGE;
 
-    private static final Map<String, String> messages = new HashMap<>();
-	private static final Map<String, String> listsStoredAsStrings = new HashMap<>();
+	// Replaced as a whole on reload, see Config.
+	private static volatile Map<String, String> messages = new HashMap<>();
+	private static volatile Map<String, String> listsStoredAsStrings = new HashMap<>();
 
 	private static TextModifier textModifier;
 
@@ -146,29 +149,63 @@ public enum Lang {
 		YamlFile langYamlFile = new YamlFile(filePath, plugin.getDataFolder(),
 				bundled ? YamlFile.UpdateMethod.EVERYTIME : YamlFile.UpdateMethod.NEVER);
 
-		if (HookManager.isHookEnabled(HookManager.getPlaceholderApiHook())) {
-			DailyRewardsPlugin.get().getLogger().info("Using PAPI text modifier");
-			textModifier = new PlaceholderColorTextModifier();
-		} else textModifier = new ColorTextModifier();
+		final boolean usePlaceholderApi = HookManager.isHookEnabled(HookManager.getPlaceholderApiHook());
+		if (usePlaceholderApi && !(textModifier instanceof PlaceholderColorTextModifier)) {
+			plugin.getLogger().info("Using PAPI text modifier");
+		}
+		textModifier = usePlaceholderApi ? new PlaceholderColorTextModifier() : new ColorTextModifier();
 
-		langYamlFile.reload();
-		final YamlConfiguration configuration = langYamlFile.getConfiguration();
+		final Map<String, String> loadedMessages = new HashMap<>();
+		final Map<String, String> loadedLists = new HashMap<>();
 
-		ConfigurationSection langSection = configuration.getConfigurationSection("lang");
+		// English first, the chosen language on top of it. A custom language file
+		// is never updated, so messages added since it was written are missing
+		// there: texts showed "Not found" and a missing lore kept the menu from
+		// opening.
+		read(bundledEnglish(), loadedMessages, loadedLists);
+
+		final ConfigurationSection langSection = langYamlFile.reload()
+				? langYamlFile.getConfiguration().getConfigurationSection("lang")
+				: null;
 		if (langSection == null) {
-			DailyRewardsPlugin.get().getLogger().info("Invalid configuration in " + langYamlFile.getFilePath());
-			return;
+			plugin.getLogger().warning("Language file " + langYamlFile.getFilePath() + " has no valid 'lang' section, using English instead.");
+		} else {
+			read(langSection, loadedMessages, loadedLists);
 		}
 
-		langSection
-				.getKeys(false)
-				.forEach(key -> {
-					String editedKey = key.toUpperCase(Locale.ENGLISH).replace("-", "_");
-					if (langSection.isList(key)) {
-						listsStoredAsStrings.put(editedKey, String.join("ᴪ", langSection.getStringList(key)));
-					} else
-						messages.put(editedKey, Objects.requireNonNull(langSection.getString(key)).replace("%prefix%", Lang.PREFIX.asColoredString()));
-				});
+		// Resolved before the other messages, wherever the prefix sits in the file.
+		final String prefix = textModifier.modifyText(null, loadedMessages.get(PREFIX.getName()));
+		loadedMessages.replaceAll((key, message) -> message.replace("%prefix%", prefix));
+
+		messages = loadedMessages;
+		listsStoredAsStrings = loadedLists;
+	}
+
+	private static void read(ConfigurationSection section, Map<String, String> messages, Map<String, String> lists) {
+		if (section == null) return;
+
+		for (String key : section.getKeys(false)) {
+			final String editedKey = key.toUpperCase(Locale.ENGLISH).replace("-", "_");
+			if (section.isList(key)) {
+				lists.put(editedKey, String.join("ᴪ", section.getStringList(key)));
+				messages.remove(editedKey);
+			} else {
+				final String message = section.getString(key);
+				if (message == null) continue;
+				messages.put(editedKey, message);
+				lists.remove(editedKey);
+			}
+		}
+	}
+
+	private static ConfigurationSection bundledEnglish() {
+		try (InputStream in = DailyRewardsPlugin.get().getResource("lang/English.yml")) {
+			if (in == null) return null;
+			return YamlConfiguration.loadConfiguration(new InputStreamReader(in, StandardCharsets.UTF_8))
+					.getConfigurationSection("lang");
+		} catch (IOException e) {
+			return null;
+		}
 	}
 
 	private static boolean isBundled(String resourcePath) {
