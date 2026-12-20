@@ -1,11 +1,13 @@
 package eu.athelion.dailyrewards.manager.reward.action;
 
 import eu.athelion.dailyrewards.data.DataManager;
+import eu.athelion.dailyrewards.data.PlayerData;
 import eu.athelion.dailyrewards.configuration.file.Lang;
 import eu.athelion.dailyrewards.manager.reward.RewardType;
 import eu.athelion.dailyrewards.manager.reward.action.checker.Checker;
 import eu.athelion.dailyrewards.manager.reward.action.response.ActionResponse;
 import eu.athelion.dailyrewards.manager.reward.action.response.ResetActionResponse;
+import eu.athelion.dailyrewards.user.User;
 import eu.athelion.dailyrewards.user.UserHandler;
 import eu.athelion.dailyrewards.util.PermissionUtil;
 import org.bukkit.OfflinePlayer;
@@ -14,6 +16,7 @@ import org.bukkit.command.CommandSender;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
+import java.util.UUID;
 
 public class ResetAction implements RewardAction<String> {
     private final CommandSender executor;
@@ -24,22 +27,19 @@ public class ResetAction implements RewardAction<String> {
 
     @Override
     public ActionResponse execute(OfflinePlayer offlinePlayer, String typeString) {
-        final boolean isPlayerOnline = offlinePlayer.isOnline();
-
+        final UUID uuid = offlinePlayer.getUniqueId();
         String nickname = offlinePlayer.getName() == null ? "Unknown" : offlinePlayer.getName();
 
-        if (!isPlayerOnline && !offlinePlayer.hasPlayedBefore()) {
-            executor.sendMessage(Lang.UNAVAILABLE_PLAYER.asColoredString().replace("%player%", nickname));
-            return ActionResponse.Type.UNAVAILABLE_PLAYER;
-        }
-
+        // No hasPlayedBefore() check: with a shared database the player may only
+        // ever have joined another server of the network. Whether there is
+        // anything to reset is answered by the storage below.
         HashMap<String, Object> changes;
 
         if (typeString.equalsIgnoreCase("all")) {
             changes = new HashMap<String, Object>() {{
-                put(RewardType.DAILY.toString(), "0");
-                put(RewardType.WEEKLY.toString(), "0");
-                put(RewardType.MONTHLY.toString(), "0");
+                put(RewardType.DAILY.toString(), 0L);
+                put(RewardType.WEEKLY.toString(), 0L);
+                put(RewardType.MONTHLY.toString(), 0L);
             }};
 
         } else {
@@ -54,12 +54,15 @@ public class ResetAction implements RewardAction<String> {
             }};
         }
 
-        boolean updated = DataManager.updateValues(
-                offlinePlayer.getUniqueId(),
-                // Looked up by UUID, getPlayer() is null for offline players.
-                UserHandler.getUser(offlinePlayer.getUniqueId()),
-                changes
-        );
+        // Looked up by UUID, getPlayer() is null for offline players.
+        final User user = UserHandler.getUser(uuid);
+        boolean updated = DataManager.updateValues(uuid, user, changes);
+
+        // The file of an offline player was read just for this and would stay in
+        // memory until the next restart.
+        if (user == null && !DataManager.isUsingMysql()) {
+            PlayerData.unload(uuid);
+        }
 
         if (updated) {
             executor.sendMessage(Lang.REWARD_RESET.asColoredString().replace("%type%", typeString).replace("%player%", nickname));

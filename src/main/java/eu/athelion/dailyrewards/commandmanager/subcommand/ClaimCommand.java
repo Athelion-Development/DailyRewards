@@ -73,6 +73,10 @@ public class ClaimCommand implements SubCommand {
                 return;
             }
             claimingPlayer = Bukkit.getPlayerExact(args[1]);
+            if (claimingPlayer == null) {
+                sender.sendMessage(Lang.UNAVAILABLE_PLAYER.asColoredString().replace("%player%", args[1]));
+                return;
+            }
         } else {
             sender.sendMessage(Lang.COMMAND_USAGE.asColoredString().replace("%usage%", getSyntax()));
             return;

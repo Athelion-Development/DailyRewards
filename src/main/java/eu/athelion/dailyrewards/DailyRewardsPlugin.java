@@ -7,6 +7,7 @@ import eu.athelion.dailyrewards.data.DataManager;
 import eu.athelion.dailyrewards.data.PlayerData;
 import eu.athelion.dailyrewards.configuration.file.Config;
 import eu.athelion.dailyrewards.hook.HookManager;
+import eu.athelion.dailyrewards.hook.register.PlaceholderApiHook;
 import eu.athelion.dailyrewards.manager.MenuManager;
 import eu.athelion.dailyrewards.manager.backend.MySQLManager;
 import eu.athelion.dailyrewards.manager.reward.RewardManager;
@@ -23,6 +24,7 @@ import org.bukkit.command.ConsoleCommandSender;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Listener;
+import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.plugin.PluginManager;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitScheduler;
@@ -142,6 +144,11 @@ public final class DailyRewardsPlugin extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        closeMenus();
+
+        final PlaceholderApiHook placeholderApiHook = HookManager.getPlaceholderApiHook();
+        if (placeholderApiHook != null) placeholderApiHook.unregister();
+
         // Let queued saves (e.g. a cooldown set right before the shutdown) finish,
         // otherwise the reward could be claimed again after the restart.
         if (executorService != null) {
@@ -160,6 +167,27 @@ public final class DailyRewardsPlugin extends JavaPlugin {
         // Only after the saves above, they still need the connection pool.
         MySQLManager.close();
         PlayerData.removeConfigs();
+    }
+
+    /**
+     * The click listeners are gone once the plugin is disabled, so a menu left
+     * open (/reload, a plugin manager) would let the player take its items out.
+     * Folia has no reload, and its players cannot be touched from this thread.
+     */
+    private void closeMenus() {
+        if (foliaLib == null || foliaLib.isFolia()) return;
+
+        for (Player player : getServer().getOnlinePlayers()) {
+            try {
+                final InventoryHolder holder = player.getOpenInventory().getTopInventory().getHolder();
+                if (holder instanceof MenuManager.RewardsInventoryHolder
+                        || holder instanceof MenuManager.RewardSettingsInventoryHolder) {
+                    player.closeInventory();
+                }
+            } catch (RuntimeException ex) {
+                getLogger().log(Level.WARNING, "Could not close the menu of " + player.getName(), ex);
+            }
+        }
     }
 
     private void copyResource(String resourcePath) {
@@ -301,10 +329,16 @@ public final class DailyRewardsPlugin extends JavaPlugin {
         this.pluginManager = pluginManager;
     }
 
-    public void reloadPlugin() {
-        Config.reload();
+    /**
+     * @return false when config.yml could not be read and nothing was changed
+     */
+    public boolean reloadPlugin() {
+        if (!Config.reload()) {
+            return false;
+        }
 
         DailyRewardsPlugin.getRewardManager().loadRewards();
         DailyRewardsPlugin.getMenuManager().loadBackgroundFiller();
+        return true;
     }
 }

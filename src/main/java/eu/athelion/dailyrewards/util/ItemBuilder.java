@@ -8,7 +8,6 @@ import org.bukkit.inventory.meta.ItemMeta;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
-import java.util.Objects;
 
 public class ItemBuilder {
     public static ItemBuilderBuilder from(@NotNull ItemStack itemStack) {
@@ -17,6 +16,8 @@ public class ItemBuilder {
 
     public static class ItemBuilderBuilder {
         private final ItemStack itemStack;
+        // Null for items without meta (AIR); such an item is handed back unchanged
+        // instead of keeping the menu from opening.
         private final ItemMeta meta;
 
 
@@ -26,18 +27,21 @@ public class ItemBuilder {
         }
 
         public ItemBuilderBuilder setName(final String name) {
+            if (this.meta == null) return this;
             this.meta.setDisplayName(name);
             return this;
         }
 
         public ItemBuilderBuilder setItemFlags(ItemFlag... itemFlags) {
+            if (this.meta == null) return this;
             this.meta.addItemFlags(itemFlags);
             return this;
         }
 
         public ItemBuilderBuilder setGlow(final boolean glow) {
+            if (this.meta == null) return this;
             if (glow) {
-                Objects.requireNonNull(this.meta).addEnchant(Enchantment.LURE, 1, false);
+                this.meta.addEnchant(Enchantment.LURE, 1, false);
                 this.meta.addItemFlags(ItemFlag.HIDE_ENCHANTS);
             } else {
                 this.meta.getEnchants().forEach((enchant, level) -> this.meta.removeEnchant(enchant));
@@ -46,12 +50,13 @@ public class ItemBuilder {
         }
 
         public ItemBuilderBuilder setLore(final List<String> lore) {
+            if (this.meta == null) return this;
             this.meta.setLore(lore);
             return this;
         }
 
         public ItemStack build() {
-            this.itemStack.setItemMeta(this.meta);
+            if (this.meta != null) this.itemStack.setItemMeta(this.meta);
             return this.itemStack;
         }
 

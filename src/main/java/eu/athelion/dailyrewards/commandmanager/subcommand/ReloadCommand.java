@@ -4,6 +4,7 @@ import eu.athelion.dailyrewards.DailyRewardsPlugin;
 import eu.athelion.dailyrewards.commandmanager.SubCommand;
 import eu.athelion.dailyrewards.configuration.file.Lang;
 import eu.athelion.dailyrewards.util.PermissionUtil;
+import eu.athelion.dailyrewards.util.TextUtil;
 import org.bukkit.command.CommandSender;
 
 import java.util.List;
@@ -36,7 +37,10 @@ public class ReloadCommand implements SubCommand {
 
     @Override
     public void perform(CommandSender sender, String[] args) {
-        DailyRewardsPlugin.get().reloadPlugin();
+        if (!DailyRewardsPlugin.get().reloadPlugin()) {
+            sender.sendMessage(TextUtil.colorize("&cconfig.yml could not be read, the previous configuration stays in use. See the console for the error."));
+            return;
+        }
 
         sender.sendMessage(Lang.RELOAD_MSG.asColoredString());
     }

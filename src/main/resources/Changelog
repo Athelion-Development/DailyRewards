@@ -1,3 +1,41 @@
+DailyRewards 2.16.0
+
+Changed
+- /reward reset no longer requires the player to have joined this server
+  before. With a shared database a player who only ever joined another server
+  of the network could not be reset.
+- A custom language file only has to contain the messages it changes, anything
+  missing is taken from English.
+- /reward reload reports when config.yml cannot be read and keeps the previous
+  configuration. On startup an unreadable config.yml stops the plugin with a
+  message naming the problem instead of a NullPointerException.
+- The update check gives up after 5 seconds instead of waiting forever.
+
+Fixed
+- A reward or settings menu left open while the plugin was disabled (/reload,
+  a plugin manager) stayed open without its click protection, so its items
+  could be taken out. Open menus are closed on disable.
+- A cooldown, delay, play time or pool setting that is not a whole number threw
+  wherever it was read: an invalid cooldown failed every claim and left joining
+  players stuck on "loading". The default value is used and reported instead.
+- A custom language file missing a newer lore kept the menu from opening, and
+  missing messages showed "Not found".
+- A value removed from config.yml, or changed from a list to a plain value,
+  stayed in effect until the next restart.
+- On Folia, loaded player data is handled on the thread owning the player (the
+  join events used to fire on the global region thread).
+- Joining, leaving and rejoining before the data was loaded left an entry of
+  the first session behind in the join tasks.
+- An item without meta (e.g. AIR) as a reward or settings item kept the menu
+  from opening.
+- A gradient over a single colored character came out black.
+- /reward claim <type> <player> for an offline player names the player instead
+  of "null".
+- /reward reset kept the data file of an offline player in memory until the
+  next restart.
+- The PlaceholderAPI expansion is unregistered when the plugin is disabled.
+
+
 DailyRewards 2.15.0
 
 Added

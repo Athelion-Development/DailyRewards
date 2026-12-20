@@ -100,7 +100,9 @@ public final class UserHandler implements Listener {
             // The player may have left while the data was loading. onQuit has already
             // run by then, so adding the user now would keep it around forever and
             // let the tasks claim rewards for an offline player.
-            if (!player.isOnline()) {
+            // After a quick rejoin this is the Player of the previous session, which
+            // reports itself online again; the newer join loads its own data.
+            if (!player.isOnline() || Bukkit.getPlayer(player.getUniqueId()) != player) {
                 return;
             }
 

@@ -196,6 +196,11 @@ public class TextUtil {
 
     private static double[] linear(double from, double to, int max) {
         final double[] res = new double[max];
+        // A single (colored) character would divide by zero and come out black.
+        if (max == 1) {
+            res[0] = to;
+            return res;
+        }
         for (int i = 0; i < max; i++) {
             res[i] = from + i * ((to - from) / (max - 1));
         }
