@@ -96,8 +96,8 @@ lang:
   daily-name: "Daily Reward"
   daily-title: "&a&lRewards"
   daily-subtitle: "&7You have collected your &adaily&7 reward"
-  daily-collected: "&a%player% &7collected his &a&ldaily reward!"
-  daily-premium-collected: "&a%player% &7collected his &a&lpremium daily reward!"
+  daily-collected: "&a%player% &7collected their &a&ldaily reward!"
+  daily-premium-collected: "&a%player% &7collected their &a&lpremium daily reward!"
   daily-displayname-available: "&a&lDAILY REWARD"
   daily-premium-displayname-available: "&e&lDAILY REWARD"
   daily-available-lore:
@@ -135,8 +135,8 @@ lang:
   weekly-name: "Weekly Reward"
   weekly-title: "&e&lRewards"
   weekly-subtitle: "&7You have collected your &eweekly &7reward"
-  weekly-collected: "&e%player% &7collected his &e&lweekly reward!"
-  weekly-premium-collected: "&e%player% &7collected his &e&lpremium weekly reward!"
+  weekly-collected: "&e%player% &7collected their &e&lweekly reward!"
+  weekly-premium-collected: "&e%player% &7collected their &e&lpremium weekly reward!"
   weekly-displayname-available: "&a&lWEEKLY REWARD"
   weekly-premium-displayname-available: "&e&lWEEKLY REWARD"
   weekly-available-lore:
@@ -175,7 +175,7 @@ lang:
   monthly-title: "&9&lRewards"
   monthly-subtitle: "&7You have collected your &9monthly &7reward"
   monthly-collected: "&9%player% &7has claimed &9&lmonthly reward!"
-  monthly-premium-collected: "&9%player% &7collected his &9&lpremium monthly reward!"
+  monthly-premium-collected: "&9%player% &7collected their &9&lpremium monthly reward!"
   monthly-displayname-available: "&a&lMONTHLY REWARD"
   monthly-premium-displayname-available: "&e&lMONTHLY REWARD"
   monthly-available-lore:

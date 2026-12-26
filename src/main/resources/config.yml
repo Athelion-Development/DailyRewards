@@ -127,7 +127,7 @@ config:
   daily-sound: ENTITY_PLAYER_LEVELUP
   daily-available-item: "CHEST_MINECART"
   daily-unavailable-item: "MINECART"
-  # Following commands will be executed when player claims his
+  # Following commands will be executed when player claims their
   # reward with dailyreward.daily permission
   #
   # Available actions:
